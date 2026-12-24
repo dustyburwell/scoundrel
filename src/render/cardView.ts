@@ -36,7 +36,14 @@ export class CardView extends Container {
   /** 0..1: rune glow strength. */
   glow = 1;
   hovered = false;
+  /** Card whose action popup is open. */
+  selected = false;
   dimmed = false;
+  /** Eased hover/selection float, separate from animation `lift`. */
+  private hoverLift = 0;
+  /** 0..1 press squash, decays each frame. */
+  squash = 0;
+  private outline = new Graphics();
   /** Extra upward float in art px (e.g. on hover). */
   lift = 0;
   /** Whether to show the floating figure at all (kills stacks don't). */
@@ -70,7 +77,12 @@ export class CardView extends Container {
     this.summon.addChild(this.figure);
     this.summon.mask = this.reveal;
 
-    this.addChild(this.face, this.shadow, this.circle, this.beam, this.summon, this.reveal);
+    this.addChild(this.outline, this.face, this.shadow, this.circle, this.beam, this.summon, this.reveal);
+    this.outline.visible = false;
+    this.outline
+      .rect(-1, -1, CARD_W + 2, CARD_H + 1)
+      .stroke({ color: 0xffffff, width: 1, alignment: 1 });
+    this.on('pointerdown', () => (this.squash = 1));
     this.hitArea = new Rectangle(0, -SPRITE_SPACE, CARD_W, SPRITE_SPACE + CARD_H);
   }
 
@@ -84,7 +96,16 @@ export class CardView extends Container {
 
     const bob = Math.round(Math.sin(time * 2.2 + this.phase) * 1.5);
     const h = this.figure.texture.height * FIGURE_SCALE;
-    this.figure.y = -4 - this.lift + bob;
+    const focus = (this.hovered || this.selected) && !this.dimmed;
+    this.hoverLift += ((focus ? 4 : 0) - this.hoverLift) * 0.25;
+    this.squash *= 0.82;
+    this.figure.scale.set(FIGURE_SCALE * (1 + this.squash * 0.08), FIGURE_SCALE * (1 - this.squash * 0.12));
+    this.figure.y = Math.round(-4 - this.lift - this.hoverLift) + bob;
+    this.outline.visible = focus && this.showFigure;
+    if (this.outline.visible) {
+      this.outline.tint = this.color;
+      this.outline.alpha = this.selected ? 1 : 0.55 + Math.sin(time * 8) * 0.2;
+    }
     if (this.frames.length > 1) {
       this.figure.texture = this.frames[Math.floor(time * 2 + this.phase) % this.frames.length];
     }
@@ -108,7 +129,8 @@ export class CardView extends Container {
     }
 
     // light beam rising from the circle
-    const a = this.showFigure && k > 0.01 ? Math.round((this.hovered ? 0.22 : 0.1) * k * 100) / 100 : 0;
+    const a =
+      this.showFigure && k > 0.01 ? Math.round((focus ? 0.22 : 0.1) * k * 100) / 100 : 0;
     if (a !== this.last.beam) {
       this.last.beam = a;
       this.beam.clear();

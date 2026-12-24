@@ -17,6 +17,7 @@ export function texture(key: string, make: () => PixelImage): Texture {
 /** Uncached texture (for images that change with layout size). */
 export function freshTexture(img: PixelImage): Texture {
   const t = Texture.from(toCanvas(img));
+  t.label = 'fresh';
   t.source.scaleMode = 'nearest';
   return t;
 }

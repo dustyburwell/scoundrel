@@ -7,6 +7,7 @@ import { CardView } from './cardView';
 import { Fx } from './fx';
 import { computeLayout, type Layout, type Pt } from './layout';
 import { freshTexture, texture } from './textures';
+import { textImage } from '../art/font';
 import { Tweener, ease } from './tween';
 
 const Z_ROOM = 100;
@@ -57,7 +58,7 @@ export class Scene {
       this.bg.addChild(m);
     }
     this.cards.sortableChildren = true;
-    this.world.addChild(this.bg, this.deckPile, this.cards, this.fx.layer);
+    this.world.addChild(this.bg, this.deckPile, this.cards, this.limitBadge, this.fx.layer);
     app.stage.addChild(this.world);
     app.ticker.add((t) => this.tick(t.deltaMS / 1000));
     this.resize();
@@ -85,6 +86,7 @@ export class Scene {
     this.room.forEach((v, i) => v?.position.set(L.slots[i].x, L.slots[i].y));
     this.placeWeapon(false);
     this.drawDeck(this.deckCount);
+    this.setWeaponLimit(this.lastKill);
     this.onLayout(L);
   }
 
@@ -102,6 +104,7 @@ export class Scene {
     this.kills = [];
     if (state.weapon) this.setWeapon(state.weapon);
     this.drawDeck(state.deck.length);
+    this.setWeaponLimit(state.weapon?.kills.at(-1)?.rank ?? null);
   }
 
   private makeRoomView(card: Card, slot: number) {
@@ -151,7 +154,8 @@ export class Scene {
 
   drawDeck(n: number) {
     this.deckCount = n;
-    this.deckPile.removeChildren().forEach((c) => c.destroy());
+    for (const c of this.deckPile.removeChildren())
+      c.destroy({ texture: c instanceof Sprite && c.texture.label === 'fresh' });
     if (!this.layout) return;
     const { x, y } = this.layout.deck;
     if (n <= 0) return;
@@ -164,6 +168,10 @@ export class Scene {
     const top = new Sprite(texture('back', cardBack));
     top.position.set(x, y - layers);
     this.deckPile.addChild(top);
+    const count = new Sprite(freshTexture(textImage(String(n), P.Y, P.k)));
+    count.anchor.set(0.5, 0);
+    count.position.set(x + CARD_W / 2, y + CARD_H + 1);
+    this.deckPile.addChild(count);
   }
 
   /** Top of the deck pile, where cards are dealt from. */
@@ -174,6 +182,28 @@ export class Scene {
 
   setHover(slot: number | null) {
     this.room.forEach((v, i) => v && (v.hovered = i === slot));
+  }
+
+  setSelected(slot: number | null) {
+    this.room.forEach((v, i) => v && (v.selected = i === slot));
+  }
+
+  /** Small "<N" badge under the weapon showing what it can still strike. */
+  private limitBadge = new Sprite();
+  private lastKill: number | null = null;
+  setWeaponLimit(lastKill: number | null) {
+    const L = this.layout;
+    this.lastKill = lastKill;
+    if (this.limitBadge.texture?.label === 'fresh') this.limitBadge.texture.destroy(true);
+    if (lastKill === null || !this.weaponView) {
+      this.limitBadge.visible = false;
+      return;
+    }
+    const label = `<${({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } as Record<number, string>)[lastKill] ?? lastKill}`;
+    this.limitBadge.texture = freshTexture(textImage(label, P.c, P.k));
+    this.limitBadge.visible = true;
+    this.limitBadge.anchor.set(0.5, 0);
+    this.limitBadge.position.set(L.weapon.x + CARD_W / 2, L.weapon.y + CARD_H + 2);
   }
 
   setDimmed(dimmed: boolean[]) {

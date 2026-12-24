@@ -126,6 +126,7 @@ export class Controller {
     if (!s) return;
     this.hud.render(s);
     this.scene.setDimmed(s.room.map((_, i) => !cardOptions(s, i).some((o) => o.legal)));
+    this.scene.setWeaponLimit(s.weapon?.kills.at(-1)?.rank ?? null);
     if (this.hoverSlot !== null) this.hover(this.hoverSlot);
   }
 
@@ -161,6 +162,7 @@ export class Controller {
     if (!confirm) return void this.act(legal[0].action);
     audio.play('click');
     this.popupSlot = slot;
+    this.scene.setSelected(slot);
     this.hud.showPopup(card, this.scene.layout.slots[slot], options);
   }
 
@@ -172,6 +174,7 @@ export class Controller {
 
   private closePopup() {
     this.popupSlot = null;
+    this.scene.setSelected(null);
     this.hud.hidePopup();
   }
 
