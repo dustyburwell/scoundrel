@@ -82,6 +82,9 @@ export class Hud {
   setLayout(L: Layout) {
     this.layout = L;
     document.documentElement.style.setProperty('--px', `${L.scale}px`);
+    // VT323 stays crisp in 4px steps; aim for ~8 art pixels of text height
+    const fs = Math.max(16, Math.round((L.scale * 8) / 4) * 4);
+    document.documentElement.style.setProperty('--fs', `${fs}px`);
     const r = L.runButton;
     Object.assign(this.fleeBtn.style, {
       left: `${(r.x + r.w / 2) * L.scale}px`,

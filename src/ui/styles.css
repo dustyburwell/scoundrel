@@ -11,12 +11,12 @@
   --heal: #e07ab8;
   --lime: #9bd34a;
   --px: 3px; /* one art pixel in CSS px; set from JS */
-  --fs: calc(var(--px) * 5.5);
+  --fs: 16px; /* VT323 size: a crisp step chosen from the pixel scale in JS */
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; font-weight: 400 !important; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--bone);
-  font-family: 'Pixelify Sans', monospace; -webkit-font-smoothing: none;
+  font-family: 'VT323', monospace; -webkit-font-smoothing: none; font-synthesis: none;
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
 }
@@ -89,7 +89,7 @@ img.icon { width: calc(var(--px) * 9); height: calc(var(--px) * 9); image-render
 
 /* --------------------------------------------------------------- keyboard hints */
 kbd {
-  display: none; font: inherit; font-size: 0.75em; line-height: 1; color: var(--mist);
+  display: none; font: inherit; font-size: 1em; line-height: 1; color: var(--mist);
   border: var(--px) solid #5a5070; border-bottom-width: calc(var(--px) * 2); background: #1e1729;
   padding: calc(var(--px) * 0.5) calc(var(--px) * 1.2); margin-left: calc(var(--px) * 1);
 }

@@ -1,5 +1,4 @@
-import '@fontsource/pixelify-sans/400.css';
-import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/vt323/400.css';
 import './ui/styles.css';
 import { Application, TextureSource } from 'pixi.js';
 import { Controller } from './game/controller';
@@ -19,7 +18,7 @@ async function boot() {
     height: window.innerHeight,
   });
   document.getElementById('stage')!.appendChild(app.canvas);
-  await document.fonts.load('16px "Pixelify Sans"').catch(() => {});
+  await document.fonts.load('16px "VT323"').catch(() => {});
   new Controller(app, document.getElementById('ui')!);
 }
 

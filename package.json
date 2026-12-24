@@ -16,7 +16,7 @@
     "reload:resume": "node -e \"require('fs').rmSync('.hmr-paused',{force:true})\" && echo 'Live reload resumed'"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {
