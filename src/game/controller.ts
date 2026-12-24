@@ -34,6 +34,8 @@ export class Controller {
       resume: () => this.screens.close(),
       abandon: () => {
         this.state = null;
+        audio.setHeartbeat(false);
+        document.body.classList.remove('run-won', 'run-lost', 'low-hp');
         this.scene.sync(emptyState());
         this.hud.visible(false);
         this.screens.title();
@@ -54,6 +56,7 @@ export class Controller {
       this.hud.setHp(this.shownHp);
       this.hud.flash('hurt');
     };
+    this.scene.onRoomCleared = (n) => this.hud.toast(`Room ${n} cleared`, 'good');
     this.scene.onHeal = (a) => {
       this.shownHp += a;
       this.hud.setHp(this.shownHp);
@@ -107,6 +110,7 @@ export class Controller {
 
   private async newRun(seed = randomSeed()) {
     this.screens.close();
+    document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     audio.unlock();
     const { state, events } = newGame(seed);
     this.state = state;
@@ -125,6 +129,9 @@ export class Controller {
     const s = this.state;
     if (!s) return;
     this.hud.render(s);
+    const low = s.status === 'playing' && s.hp <= 5;
+    document.body.classList.toggle('low-hp', low);
+    audio.setHeartbeat(low);
     this.scene.setDimmed(s.room.map((_, i) => !cardOptions(s, i).some((o) => o.legal)));
     this.scene.setWeaponLimit(s.weapon?.kills.at(-1)?.rank ?? null);
     if (this.hoverSlot !== null) this.hover(this.hoverSlot);
@@ -205,6 +212,9 @@ export class Controller {
 
   private async finish(state: GameState) {
     const won = state.status === 'won';
+    audio.setHeartbeat(false);
+    document.body.classList.remove('low-hp');
+    document.body.classList.add(won ? 'run-won' : 'run-lost');
     audio.play(won ? 'victory' : 'death');
     const { stats, rank } = recordRun({
       score: state.score!,

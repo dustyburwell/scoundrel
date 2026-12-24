@@ -3,6 +3,7 @@ import { kindOf } from '../core/cards';
 import { MAX_HP, roomCards, type GameState } from '../core/game';
 import { loadStats, type Stats } from '../storage/scores';
 import { el, icon } from './hud';
+import { cardName } from '../art/cardArt';
 
 export interface ScreenHandlers {
   newRun(): void;
@@ -80,6 +81,7 @@ export class Screens {
   }
 
   title() {
+    document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     const p = el('div', 'panel title-panel');
     p.innerHTML = `${icon('crest', 'crest')}<h1 class="logo">Scoundrel</h1><p class="sub">A dungeon of forty-four cards</p>`;
     const menu = el('div', 'stack');
@@ -177,7 +179,7 @@ export class Screens {
     p.innerHTML = `
       ${icon(won ? 'crown' : 'skull', 'end-icon')}
       <h1 class="logo ${won ? 'gold' : 'blood'}">${won ? 'Escaped!' : 'Slain'}</h1>
-      <p class="sub">${won ? 'You emerge from the dungeon alive.' : `You fell in room ${state.roomNumber}.`}</p>
+      <p class="sub">${won ? 'You emerge from the dungeon alive.' : `Slain by ${state.lastResolved ? cardName(state.lastResolved) : 'the dark'} in room ${state.roomNumber}.`}</p>
       <div class="final-score"><span>Score</span><b>${state.score}</b><small>${breakdown}</small></div>
       ${rank === 0 && stats.runs > 1 ? '<div class="banner">New best!</div>' : rank >= 0 ? `<div class="banner dim">#${rank + 1} in the Hall of Fame</div>` : ''}
       ${this.statsLine(stats)}`;

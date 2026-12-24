@@ -267,6 +267,12 @@ export class Scene {
         return this.waste(e.slot);
       case 'run':
         return this.flee();
+      case 'roomCleared':
+        this.sfx('clear');
+        this.onRoomCleared(e.roomNumber);
+        return;
+      case 'won':
+        return this.victoryFx();
       default:
         return;
     }
@@ -406,6 +412,16 @@ export class Scene {
     );
   }
 
+  private async victoryFx() {
+    const L = this.layout;
+    for (let i = 0; i < 6; i++) {
+      const x = L.table.x + Math.random() * L.table.w;
+      const y = L.table.y + Math.random() * L.table.h * 0.6;
+      this.fx.burst(x, y, i % 2 ? P.y : P.Y, 14, { speed: 60, up: 40, gravity: 60, life: 1.1 });
+      await this.tw.wait(90);
+    }
+  }
+
   private async discard(v: CardView) {
     v.eventMode = 'none';
     await this.tw.run(180, (t) => {
@@ -417,6 +433,7 @@ export class Scene {
 
   /** Hooks for HUD/audio reactions. */
   onHurt: (damage: number) => void = () => {};
+  onRoomCleared: (room: number) => void = () => {};
   onHeal: (amount: number) => void = () => {};
   sfx: (name: string) => void = () => {};
 

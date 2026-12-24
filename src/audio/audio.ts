@@ -162,11 +162,31 @@ export class Chiptune {
         );
         this.hiss(1, { vol: 0.15, freq: 300, delay: 0.3 });
         break;
+      case 'clear':
+        this.tone(784, 0.08, { vol: 0.08, wave: 'triangle' });
+        this.tone(1175, 0.16, { vol: 0.08, wave: 'triangle', delay: 0.07 });
+        break;
+      case 'heartbeat':
+        this.tone(70, 0.12, { vol: 0.5, wave: 'sine', slide: 45 });
+        this.tone(65, 0.14, { vol: 0.35, wave: 'sine', slide: 40, delay: 0.2 });
+        break;
       case 'victory':
         [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) =>
           this.tone(f, 0.18, { vol: 0.15, delay: i * 0.11 }),
         );
         break;
+    }
+  }
+
+  private heartTimer: number | null = null;
+  /** Repeating heartbeat while the player is near death. */
+  setHeartbeat(on: boolean) {
+    if (on && this.heartTimer === null) {
+      this.play('heartbeat');
+      this.heartTimer = window.setInterval(() => this.play('heartbeat'), 1100);
+    } else if (!on && this.heartTimer !== null) {
+      clearInterval(this.heartTimer);
+      this.heartTimer = null;
     }
   }
 

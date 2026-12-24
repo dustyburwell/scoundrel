@@ -211,8 +211,8 @@ export class Hud {
     this.popup.classList.remove('show');
   }
 
-  toast(text: string) {
-    const t = el('div', 'toast', text);
+  toast(text: string, kind: 'bad' | 'good' = 'bad') {
+    const t = el('div', `toast ${kind}`, text);
     this.root.append(t);
     setTimeout(() => t.remove(), 1600);
   }

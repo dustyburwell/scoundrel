@@ -118,6 +118,7 @@ img.icon { width: calc(var(--px) * 9); height: calc(var(--px) * 9); image-render
   background: #3a1820; padding: calc(var(--px) * 2) calc(var(--px) * 4); border: var(--px) solid var(--ink);
   animation: toast 1.6s steps(8) forwards; pointer-events: none; white-space: nowrap;
 }
+.toast.good { background: #1f4d2b; color: var(--lime); }
 @keyframes toast { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* --------------------------------------------------------------- screens */
@@ -173,6 +174,17 @@ img.end-icon { width: calc(var(--px) * 18); height: calc(var(--px) * 18); image-
 .final-score small { color: var(--mist); }
 .banner { color: var(--gold); }
 .banner.dim { color: var(--dim); }
+
+/* --------------------------------------------------------------- run moods */
+#ui::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 600ms;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(107, 26, 36, 0.75));
+}
+body.low-hp #ui::before { animation: heartbeat 1.1s infinite; }
+body.run-lost #ui::before { opacity: 1; animation: none; background: radial-gradient(ellipse at center, rgba(107,26,36,.15) 20%, rgba(60,8,16,.85)); }
+body.run-lost #stage { filter: grayscale(0.85) brightness(0.7); transition: filter 900ms; }
+body.run-won #ui::before { opacity: 1; background: radial-gradient(ellipse at center, transparent 40%, rgba(242,193,78,.28)); }
+@keyframes heartbeat { 0%, 100% { opacity: .25; } 10% { opacity: .9; } 25% { opacity: .35; } 32% { opacity: .75; } }
 
 /* short screens (phones in landscape): tighten everything */
 @media (max-height: 520px) {
