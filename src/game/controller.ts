@@ -1,7 +1,7 @@
 import type { Application } from 'pixi.js';
 import { audio } from '../audio/audio';
-import { kindOf } from '../core/cards';
-import { newGame, step, type Action, type GameState } from '../core/game';
+import { kindOf, makeCard, type Card, type Suit } from '../core/cards';
+import { newGame, newGameFromDeck, step, type Action, type GameState } from '../core/game';
 import { cardOptions, legalActions, type CardOption } from '../core/options';
 import { randomSeed } from '../core/rng';
 import { Scene } from '../render/scene';
@@ -105,7 +105,9 @@ export class Controller {
         room: this.scene.room.map((v) => v && { x: v.x, y: v.y, a: v.alpha, m: v.manifest, g: v.glow }),
       });
     }, 250);
-    await this.newRun(Number(q.get('seed') ?? 1));
+    // ?deck=S5,H9,D3 plays a scripted dungeon (top first)
+    const deck = q.get('deck')?.split(',').map((t) => makeCard(t[0] as Suit, Number(t.slice(1))));
+    await this.newRun(Number(q.get('seed') ?? 1), deck);
     for (let i = 0; i < Number(q.get('steps') ?? 0) && this.state?.status === 'playing'; i++) {
       const acts = legalActions(this.state).filter((a) => a.type !== 'run');
       this.scene.tw.speed = this.baseSpeed * 50;
@@ -116,12 +118,12 @@ export class Controller {
     if (q.has('menu')) this.screens[q.get('menu') as 'rules' | 'scores' | 'menu']();
   }
 
-  private async newRun(seed = randomSeed()) {
+  private async newRun(seed = randomSeed(), deck?: Card[]) {
     this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     audio.unlock();
-    const { state, events } = newGame(seed);
+    const { state, events } = deck ? newGameFromDeck(deck) : newGame(seed);
     this.state = state;
     this.shownHp = state.hp;
     this.scene.sync(emptyState(44));
