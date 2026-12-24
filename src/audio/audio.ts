@@ -193,7 +193,7 @@ export class Chiptune {
   /* ---------------------------------------------------------------- music */
 
   // A minor dungeon loop: bass (triangle), arpeggio lead (square), in 8th notes.
-  private static readonly BPM = 104;
+  private static readonly BPM = 130;
   private static readonly BASS = [
     45, 0, 45, 0, 45, 0, 52, 0, 41, 0, 41, 0, 41, 0, 48, 0,
     43, 0, 43, 0, 43, 0, 50, 0, 40, 0, 40, 0, 44, 0, 40, 0,
