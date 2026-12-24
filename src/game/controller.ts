@@ -245,11 +245,43 @@ export class Controller {
     this.screens.menu();
   }
 
+  /**
+   * Keyboard: 1–4 pick a card · W/F/E/D (or Enter) choose in the popup · R flee ·
+   * Esc closes the popup or opens/closes the menu · Enter activates a screen's main button.
+   */
   private key(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k !== 'escape') document.body.classList.add('kbd');
+    if (k === 'escape') {
       if (this.hud.popupOpen) this.closePopup();
       else if (this.state?.status === 'playing' && !this.screens.open) this.openMenu();
       else if (this.screens.open && this.state?.status === 'playing') this.screens.close();
+      return;
+    }
+    if (this.screens.open) {
+      if (k === 'enter' || k === ' ') {
+        (document.querySelector('.screen .btn.primary') as HTMLButtonElement | null)?.click();
+        e.preventDefault();
+      }
+      return;
+    }
+    const s = this.state;
+    if (!s || s.status !== 'playing') return;
+    if (this.busy) {
+      this.scene.tw.speed = this.baseSpeed * 4; // any key fast-forwards
+      return;
+    }
+    if (k >= '1' && k <= '4') return this.tap(Number(k) - 1);
+    if (k === 'r') return void this.act({ type: 'run' });
+    if (this.popupSlot !== null) {
+      const opts = cardOptions(s, this.popupSlot).filter((o) => o.legal);
+      const pick =
+        k === 'enter' || k === ' ' ? opts[0] : opts.find((o) => o.label[0].toLowerCase() === k);
+      if (pick) {
+        e.preventDefault();
+        this.choose(pick);
+      }
     }
   }
 }

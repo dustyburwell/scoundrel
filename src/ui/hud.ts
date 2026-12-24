@@ -55,6 +55,8 @@ export class Hud {
   private tip = el('div', 'tooltip');
   private popup = el('div', 'popup');
   private flashEl = el('div', 'screen-flash');
+  /** Keyboard hints (1–4) under each room slot. */
+  private slotKeys = [1, 2, 3, 4].map((n) => el('kbd', 'slot-key', String(n)));
   private shownHp = MAX_HP;
   private layout!: Layout;
 
@@ -72,7 +74,7 @@ export class Hud {
     const spacer = el('div', 'spacer');
     this.bar.append(this.hpBox, this.weapon, spacer, this.potion, this.deck, this.roomNo, this.menuBtn);
     this.fleeBtn.onclick = () => this.h.flee();
-    this.root.append(this.flashEl, this.bar, this.fleeBtn, this.tip, this.popup);
+    this.root.append(this.flashEl, this.bar, this.fleeBtn, ...this.slotKeys, this.tip, this.popup);
     parent.append(this.root);
     this.popup.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
@@ -84,6 +86,10 @@ export class Hud {
     Object.assign(this.fleeBtn.style, {
       left: `${(r.x + r.w / 2) * L.scale}px`,
       top: `${r.y * L.scale}px`,
+    });
+    this.slotKeys.forEach((k, i) => {
+      k.style.left = `${(L.slots[i].x + 19) * L.scale}px`;
+      k.style.top = `${(L.slots[i].y + 27) * L.scale}px`;
     });
     this.hidePopup();
     this.hideTip();
@@ -117,7 +123,7 @@ export class Hud {
     this.potion.classList.toggle('used', s.potionUsedThisRoom);
 
     const run = canRun(s);
-    this.fleeBtn.innerHTML = `${icon('flee')}<span>Flee</span>`;
+    this.fleeBtn.innerHTML = `${icon('flee')}<span>Flee</span><kbd>R</kbd>`;
     this.fleeBtn.disabled = !run.ok;
     this.fleeBtn.title = run.ok ? 'Flee: send this room to the bottom of the deck' : run.reason!;
   }
@@ -192,7 +198,7 @@ export class Hud {
       const b = el('button', `btn choice ${o.legal ? '' : 'illegal'}`);
       const ic: IconName = o.label === 'Weapon' ? 'sword' : o.label === 'Fists' ? 'skull' : o.label === 'Equip' ? 'sword' : 'potion';
       const delta = o.hpDelta < 0 ? `<b class="neg">${o.hpDelta}</b>` : o.hpDelta > 0 ? `<b class="pos">+${o.hpDelta}</b>` : `<b>±0</b>`;
-      b.innerHTML = `${icon(ic)}<span>${o.label}</span>${delta}`;
+      b.innerHTML = `${icon(ic)}<span>${o.label}</span>${delta}<kbd>${o.label[0]}</kbd>`;
       b.title = o.legal ? o.detail : o.reason ?? '';
       b.disabled = !o.legal;
       b.onclick = () => this.h.choose(o);

@@ -122,6 +122,8 @@ export class Screens {
       <p>Before touching a room you may <b>flee</b>: all 4 cards go to the bottom of the deck. You can't flee two rooms in a row.</p>
       <h3>${icon('crown')} Scoring</h3>
       <p><b>Survive:</b> your remaining HP. If you end at full health with a potion as your last card, add its value.<br><b>Die:</b> your HP minus every monster still in the dungeon.</p>
+      <h3>⌨ Keyboard</h3>
+      <p><b>1–4</b> pick a card · <b>W</b> weapon · <b>F</b> fists · <b>E</b> equip · <b>D</b> drink · <b>Enter</b> first choice · <b>R</b> flee · <b>Esc</b> cancel / menu. Any key skips an animation.</p>
       </div>`;
     p.append(this.button('Back', () => this.backTo()));
     this.show(p, 'rules');

@@ -87,6 +87,15 @@ img.icon { width: calc(var(--px) * 9); height: calc(var(--px) * 9); image-render
 .flee-btn { position: absolute; transform: translateX(-50%); font-size: calc(var(--fs) * 0.95); padding: calc(var(--px) * 0.8) calc(var(--px) * 4); background: #3a2a52; }
 .flee-btn:active:not(:disabled) { transform: translate(-50%, var(--px)); }
 
+/* --------------------------------------------------------------- keyboard hints */
+kbd {
+  display: none; font: inherit; font-size: 0.75em; line-height: 1; color: var(--mist);
+  border: var(--px) solid #5a5070; border-bottom-width: calc(var(--px) * 2); background: #1e1729;
+  padding: calc(var(--px) * 0.5) calc(var(--px) * 1.2); margin-left: calc(var(--px) * 1);
+}
+@media (hover: hover) and (pointer: fine) { body.kbd kbd { display: inline-block; } }
+.slot-key { position: absolute; transform: translateX(-50%); pointer-events: none; margin: 0; }
+
 /* --------------------------------------------------------------- flashes */
 .screen-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .screen-flash.hurt { animation: flash-hurt 260ms steps(3); }
