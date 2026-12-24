@@ -1,6 +1,12 @@
 /** Local high scores and lifetime stats, versioned in localStorage. */
 
+export type RunMode = 'random' | 'daily' | 'seeded';
+
 export interface ScoreEntry {
+  /** How the dungeon was chosen (absent in older saves = random). */
+  mode?: RunMode;
+  /** For daily runs: the YYYY-MM-DD the dungeon belongs to. */
+  day?: string;
   score: number;
   won: boolean;
   /** ISO date. */
@@ -15,6 +21,8 @@ export interface Stats {
   wins: number;
   best: number | null;
   top: ScoreEntry[];
+  /** First attempt at each daily dungeon, by date. */
+  daily?: Record<string, ScoreEntry>;
 }
 
 const KEY = 'scoundrel.stats';
@@ -38,8 +46,16 @@ export function loadStats(storage: Pick<Storage, 'getItem'> = localStorage): Sta
 export function recordRun(
   entry: ScoreEntry,
   storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
-): { stats: Stats; rank: number } {
+): { stats: Stats; rank: number; dailyFirst: boolean } {
   const s = loadStats(storage);
+  let dailyFirst = false;
+  if (entry.mode === 'daily' && entry.day) {
+    s.daily ??= {};
+    if (!s.daily[entry.day]) {
+      s.daily[entry.day] = entry;
+      dailyFirst = true;
+    }
+  }
   s.runs++;
   if (entry.won) s.wins++;
   s.best = s.best === null ? entry.score : Math.max(s.best, entry.score);
@@ -47,5 +63,5 @@ export function recordRun(
   s.top = top.slice(0, TOP_N);
   const rank = s.top.indexOf(entry);
   storage.setItem(KEY, JSON.stringify(s));
-  return { stats: s, rank };
+  return { stats: s, rank, dailyFirst };
 }

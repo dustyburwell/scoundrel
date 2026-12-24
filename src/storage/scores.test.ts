@@ -38,4 +38,14 @@ describe('scores', () => {
     expect(stats.top[0].score).toBe(11);
     expect(recordRun(entry(-1, false), s).rank).toBe(-1);
   });
+
+  it('records only the first attempt at a daily dungeon', () => {
+    const s = mem();
+    const a = recordRun({ ...entry(5), mode: 'daily', day: '2026-12-24' }, s);
+    const b = recordRun({ ...entry(15), mode: 'daily', day: '2026-12-24' }, s);
+    expect(a.dailyFirst).toBe(true);
+    expect(b.dailyFirst).toBe(false);
+    expect(b.stats.daily?.['2026-12-24'].score).toBe(5);
+    expect(b.stats.runs).toBe(2);
+  });
 });

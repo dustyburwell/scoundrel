@@ -4,6 +4,8 @@ import { kindOf, makeCard, type Card, type Suit } from '../core/cards';
 import { newGame, newGameFromDeck, step, type Action, type GameState } from '../core/game';
 import { cardOptions, legalActions, type CardOption } from '../core/options';
 import { randomSeed } from '../core/rng';
+import { dailySeed, dateKey } from '../core/seed';
+import type { RunInfo } from '../ui/screens';
 import { Scene } from '../render/scene';
 import { recordRun } from '../storage/scores';
 import { Hud } from '../ui/hud';
@@ -30,7 +32,7 @@ export class Controller {
       cancel: () => this.closePopup(),
     });
     this.screens = new Screens(ui, {
-      newRun: () => this.newRun(),
+      newRun: (opts) => this.newRun(opts),
       resume: () => this.screens.close(),
       abandon: () => {
         this.state = null;
@@ -107,7 +109,7 @@ export class Controller {
     }, 250);
     // ?deck=S5,H9,D3 plays a scripted dungeon (top first)
     const deck = q.get('deck')?.split(',').map((t) => makeCard(t[0] as Suit, Number(t.slice(1))));
-    await this.newRun(Number(q.get('seed') ?? 1), deck);
+    await this.newRun({ mode: 'seeded', seed: Number(q.get('seed') ?? 1), deck });
     for (let i = 0; i < Number(q.get('steps') ?? 0) && this.state?.status === 'playing'; i++) {
       const acts = legalActions(this.state).filter((a) => a.type !== 'run');
       this.scene.tw.speed = this.baseSpeed * 50;
@@ -118,7 +120,15 @@ export class Controller {
     if (q.has('menu')) this.screens[q.get('menu') as 'rules' | 'scores' | 'menu']();
   }
 
-  private async newRun(seed = randomSeed(), deck?: Card[]) {
+  /** The dungeon currently being played. */
+  private run: RunInfo = { mode: 'random', seed: 0 };
+
+  private async newRun(opts: Partial<RunInfo> & { deck?: Card[] } = {}) {
+    const mode = opts.mode ?? 'random';
+    const day = mode === 'daily' ? dateKey() : undefined;
+    const seed = opts.seed ?? (mode === 'daily' ? dailySeed(day) : randomSeed());
+    this.run = { mode, seed, day };
+    const deck = opts.deck;
     this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
@@ -227,7 +237,9 @@ export class Controller {
     document.body.classList.remove('low-hp');
     document.body.classList.add(won ? 'run-won' : 'run-lost');
     audio.play(won ? 'victory' : 'death');
-    const { stats, rank } = recordRun({
+    const { stats, rank, dailyFirst } = recordRun({
+      mode: this.run.mode,
+      day: this.run.day,
       score: state.score!,
       won,
       date: new Date().toISOString(),
@@ -236,7 +248,7 @@ export class Controller {
     });
     await this.scene.tw.wait(won ? 600 : 900);
     this.hud.visible(false);
-    this.screens.end(state, stats, rank);
+    this.screens.end(state, stats, rank, { ...this.run, dailyFirst });
   }
 
   private openMenu() {

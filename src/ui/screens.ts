@@ -1,12 +1,20 @@
 import { audio } from '../audio/audio';
 import { kindOf } from '../core/cards';
 import { MAX_HP, roomCards, type GameState } from '../core/game';
-import { loadStats, type Stats } from '../storage/scores';
+import { loadStats, type RunMode, type Stats } from '../storage/scores';
+import { dateKey, parseSeedCode, seedCode } from '../core/seed';
 import { el, icon } from './hud';
 import { cardName } from '../art/cardArt';
 
+export interface RunInfo {
+  mode: RunMode;
+  seed: number;
+  /** Daily runs: YYYY-MM-DD. */
+  day?: string;
+}
+
 export interface ScreenHandlers {
-  newRun(): void;
+  newRun(opts?: Partial<RunInfo>): void;
   resume(): void;
   abandon(): void;
 }
@@ -89,8 +97,26 @@ export class Screens {
     const p = el('div', 'panel title-panel');
     p.innerHTML = `${icon('crest', 'crest')}<h1 class="logo">Scoundrel</h1><p class="sub">A dungeon of forty-four cards</p>`;
     const menu = el('div', 'stack');
+    const challenge = parseSeedCode(new URLSearchParams(location.search).get('dungeon') ?? '');
+    if (challenge !== null) {
+      menu.append(
+        el('div', 'banner', `A challenge awaits: dungeon <b>${seedCode(challenge)}</b>`),
+        this.button('Accept Challenge', () => {
+          history.replaceState(null, '', location.pathname); // don't re-offer it on return
+          this.h.newRun({ mode: 'seeded', seed: challenge });
+        }, 'primary'),
+      );
+    }
+    const today = dateKey();
+    const played = loadStats().daily?.[today];
+    const daily = this.button(
+      `Daily Dungeon <small>${played ? `today: ${played.score}` : 'new today'}</small>`,
+      () => this.h.newRun({ mode: 'daily' }),
+      challenge === null && !played ? 'daily' : '',
+    );
     menu.append(
-      this.button('Descend', () => this.h.newRun(), 'primary'),
+      this.button('Descend', () => this.h.newRun(), challenge === null ? 'primary' : ''),
+      daily,
       this.button('How to Play', () => {
         this.backTo = () => this.title();
         this.rules();
@@ -140,12 +166,43 @@ export class Screens {
         el(
           'li',
           e.won ? 'won' : 'lost',
-          `<b>${e.score}</b><span>${e.won ? 'Escaped' : `Slain in room ${e.rooms}`}</span><span class="dim">${new Date(e.date).toLocaleDateString()}</span>`,
+          `<b>${e.score}</b><span>${e.won ? 'Escaped' : `Slain in room ${e.rooms}`}${e.mode === 'daily' ? ` <span class="tag">daily ${e.day?.slice(5) ?? ''}</span>` : e.mode === 'seeded' ? ' <span class="tag">challenge</span>' : ''}</span><span class="dim">${new Date(e.date).toLocaleDateString()}</span>`,
         ),
       );
     }
     p.append(list, this.button('Back', () => this.backTo()));
     this.show(p, 'scores');
+  }
+
+  /** Dungeon code + a link others can open to play the same deal. */
+  private shareRow(run: RunInfo & { dailyFirst: boolean }) {
+    const code = seedCode(run.seed);
+    const link = `${location.origin}${location.pathname}?dungeon=${code}`;
+    const box = el('div', 'share');
+    const label =
+      run.mode === 'daily'
+        ? `Daily dungeon ${run.day}${run.dailyFirst ? '' : ' <span class="dim">(practice)</span>'}`
+        : `Dungeon <b>${code}</b>`;
+    box.innerHTML = `<div>${label}</div>`;
+    const input = el('input', 'share-link');
+    input.readOnly = true;
+    input.value = link;
+    const copy = el('button', 'btn', 'Copy link');
+    copy.onclick = async () => {
+      input.select();
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        document.execCommand('copy'); // insecure contexts (LAN http) lack the clipboard API
+      }
+      audio.play('click');
+      copy.textContent = 'Copied!';
+      setTimeout(() => (copy.textContent = 'Copy link'), 1500);
+    };
+    const row = el('div', 'row');
+    row.append(input, copy);
+    box.append(row);
+    return box;
   }
 
   private statsLine(s: Stats) {
@@ -169,7 +226,7 @@ export class Screens {
     this.show(p, 'menu');
   }
 
-  end(state: GameState, stats: Stats, rank: number) {
+  end(state: GameState, stats: Stats, rank: number, run: RunInfo & { dailyFirst: boolean }) {
     const won = state.status === 'won';
     const p = el('div', `panel end-panel ${won ? 'won' : 'lost'}`);
     let breakdown: string;
@@ -189,11 +246,21 @@ export class Screens {
       <div class="final-score"><span>Score</span><b>${state.score}</b><small>${breakdown}</small></div>
       ${rank === 0 && stats.runs > 1 ? '<div class="banner">New best!</div>' : rank >= 0 ? `<div class="banner dim">#${rank + 1} in the Hall of Fame</div>` : ''}
       ${this.statsLine(stats)}`;
+    p.append(this.shareRow(run));
     const menu = el('div', 'stack');
+    const again =
+      run.mode === 'random'
+        ? []
+        : [
+            this.button(run.mode === 'daily' ? 'Retry Daily (practice)' : 'Retry This Dungeon', () =>
+              this.h.newRun({ mode: run.mode, seed: run.seed }),
+            ),
+          ];
     menu.append(
       this.button('Descend Again', () => this.h.newRun(), 'primary'),
+      ...again,
       this.button('Hall of Fame', () => {
-        this.backTo = () => this.end(state, stats, rank);
+        this.backTo = () => this.end(state, stats, rank, run);
         this.scores();
       }),
       this.button('Title', () => this.title()),
