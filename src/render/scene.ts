@@ -1,6 +1,16 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { PALETTE as P } from '../art/palette';
-import { CARD_H, CARD_W, CIRCLE_CX, CIRCLE_CY, cardBack, floorTile, slotMark, tableSurface, torch } from '../art/tiles';
+import {
+  CARD_H,
+  CARD_W,
+  CIRCLE_CX,
+  CIRCLE_CY,
+  cardBack,
+  floorTile,
+  slotMark,
+  tableSurface,
+  torch,
+} from '../art/tiles';
 import { buildDungeonDeck, makeCard, type Card } from '../core/cards';
 import { shuffle } from '../core/rng';
 import type { GameEvent, GameState, Weapon } from '../core/game';
@@ -262,10 +272,14 @@ export class Scene {
 
   private async slide(v: Container, to: Pt, ms: number, e = ease.outCubic) {
     const from = { x: v.x, y: v.y };
-    await this.tw.run(ms, (t) => {
-      v.x = Math.round(from.x + (to.x - from.x) * t);
-      v.y = Math.round(from.y + (to.y - from.y) * t);
-    }, e);
+    await this.tw.run(
+      ms,
+      (t) => {
+        v.x = Math.round(from.x + (to.x - from.x) * t);
+        v.y = Math.round(from.y + (to.y - from.y) * t);
+      },
+      e,
+    );
   }
 
   /** Play a batch of events from one action, in order. */
@@ -275,7 +289,11 @@ export class Scene {
       if (e.type === 'deal') continue;
       await this.playOne(e);
     }
-    if (deals.length) await this.deal(deals.map((d) => ({ slot: d.slot, card: d.card })), state.deck.length);
+    if (deals.length)
+      await this.deal(
+        deals.map((d) => ({ slot: d.slot, card: d.card })),
+        state.deck.length,
+      );
   }
 
   async deal(items: { slot: number; card: Card }[], deckAfter: number) {
@@ -292,7 +310,12 @@ export class Scene {
       const target = this.layout.slots[slot];
       arrivals.push(
         this.slide(v, target, 200).then(async () => {
-          this.fx.burst(target.x + CIRCLE_CX, target.y + CIRCLE_CY, v.color, 6, { speed: 20, up: 10, gravity: 0, life: 0.4 });
+          this.fx.burst(target.x + CIRCLE_CX, target.y + CIRCLE_CY, v.color, 6, {
+            speed: 20,
+            up: 10,
+            gravity: 0,
+            life: 0.4,
+          });
           await v.materialize(this.tw);
         }),
       );
@@ -306,7 +329,9 @@ export class Scene {
   private async playOne(e: GameEvent) {
     switch (e.type) {
       case 'fight':
-        return e.mode === 'weapon' ? this.weaponFight(e.slot, e.damage) : this.fistFight(e.slot, e.damage);
+        return e.mode === 'weapon'
+          ? this.weaponFight(e.slot, e.damage)
+          : this.fistFight(e.slot, e.damage);
       case 'equip':
         return this.equip(e.slot);
       case 'heal':
@@ -368,10 +393,14 @@ export class Scene {
     const dx = v.x - w.x;
     const dy = v.y - w.y;
     this.sfx('lunge');
-    await this.tw.run(120, (t) => {
-      w.x = Math.round(wHome.x + dx * 0.8 * t);
-      w.y = Math.round(wHome.y + dy * 0.8 * t);
-    }, ease.inQuad);
+    await this.tw.run(
+      120,
+      (t) => {
+        w.x = Math.round(wHome.x + dx * 0.8 * t);
+        w.y = Math.round(wHome.y + dy * 0.8 * t);
+      },
+      ease.inQuad,
+    );
     this.sfx('slash');
     this.slashFx(target);
     v.flash(this.tw);
@@ -409,16 +438,22 @@ export class Scene {
     v.hovered = false;
     if (old) {
       for (const c of [old, ...oldKills]) {
-        this.tw.run(220, (t) => {
-          c.alpha = 1 - t;
-          c.y += 1;
-        }).then(() => c.destroy());
+        this.tw
+          .run(220, (t) => {
+            c.alpha = 1 - t;
+            c.y += 1;
+          })
+          .then(() => c.destroy());
       }
     }
     this.sfx('equip');
     await this.slide(v, this.layout.weapon, 260, ease.outBack);
     v.zIndex = Z_WEAPON;
-    this.fx.burst(v.x + CIRCLE_CX, v.y + CIRCLE_CY - 8, P.c, 10, { speed: 30, up: 10, gravity: 20 });
+    this.fx.burst(v.x + CIRCLE_CX, v.y + CIRCLE_CY - 8, P.c, 10, {
+      speed: 30,
+      up: 10,
+      gravity: 20,
+    });
   }
 
   private async heal(slot: number, amount: number) {
@@ -427,7 +462,13 @@ export class Scene {
     const at = this.center(v);
     this.sfx('heal');
     await this.tw.run(260, (t) => (v.lift = 8 * t));
-    for (let i = 0; i < 3; i++) this.fx.burst(at.x, at.y - 6, i % 2 ? P.m : P.W, 5, { speed: 25, up: 25, gravity: -10, life: 0.8 });
+    for (let i = 0; i < 3; i++)
+      this.fx.burst(at.x, at.y - 6, i % 2 ? P.m : P.W, 5, {
+        speed: 25,
+        up: 25,
+        gravity: -10,
+        life: 0.8,
+      });
     this.fx.number(at.x, at.y - 14, `+${amount}`, P.l);
     this.onHeal(amount);
     await v.dematerialize(this.tw, 200);

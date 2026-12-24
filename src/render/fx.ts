@@ -65,7 +65,14 @@ export class Fx {
     s.width = s.height = 1;
     s.position.set(x, y);
     this.layer.addChild(s);
-    this.parts.push({ s, vx: (Math.random() - 0.5) * 4, vy: -8 - Math.random() * 8, g: 0, life: 1.4, max: 1.4 });
+    this.parts.push({
+      s,
+      vx: (Math.random() - 0.5) * 4,
+      vy: -8 - Math.random() * 8,
+      g: 0,
+      life: 1.4,
+      max: 1.4,
+    });
   }
 
   /** Floating number such as "-7" or "+5". */

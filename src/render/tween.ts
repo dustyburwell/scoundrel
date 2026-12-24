@@ -67,22 +67,33 @@ export class Tweener {
 
   /** Finish everything immediately. */
   flush() {
-    for (const a of [...this.active]) {
-      a.update(1);
+    const all = [...this.active];
+    this.active.clear();
+    for (const a of all) {
+      safely(() => a.update(1));
       a.resolve();
     }
-    this.active.clear();
   }
 
   private tick(dt: number) {
     for (const a of [...this.active]) {
       a.elapsed += dt * this.speed;
       const t = Math.min(1, a.elapsed / a.duration);
-      a.update(t);
-      if (t >= 1) {
+      // a tween whose target was destroyed (e.g. a run left mid-animation) must not stall the rest
+      if (!safely(() => a.update(t)) || t >= 1) {
         this.active.delete(a);
         a.resolve();
       }
     }
+  }
+}
+
+function safely(fn: () => void) {
+  try {
+    fn();
+    return true;
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn('tween dropped:', err);
+    return false;
   }
 }

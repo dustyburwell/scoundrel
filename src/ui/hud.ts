@@ -5,6 +5,7 @@ import { MAX_HP, canRun, type GameState } from '../core/game';
 import { limitText } from '../core/options';
 import type { CardOption } from '../core/options';
 import type { Layout } from '../render/layout';
+import { CARD_H, CARD_W } from '../art/tiles';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -75,9 +76,25 @@ export class Hud {
     this.menuBtn.title = 'Menu';
     this.menuBtn.onclick = () => this.h.menu();
     const spacer = el('div', 'spacer');
-    this.bar.append(this.hpBox, this.weapon, spacer, this.potion, this.deck, this.roomNo, this.menuBtn);
+    this.bar.append(
+      this.hpBox,
+      this.weapon,
+      spacer,
+      this.potion,
+      this.deck,
+      this.roomNo,
+      this.menuBtn,
+    );
     this.fleeBtn.onclick = () => this.h.flee();
-    this.root.append(this.flashEl, this.coach, this.bar, this.fleeBtn, ...this.slotKeys, this.tip, this.popup);
+    this.root.append(
+      this.flashEl,
+      this.coach,
+      this.bar,
+      this.fleeBtn,
+      ...this.slotKeys,
+      this.tip,
+      this.popup,
+    );
     parent.append(this.root);
     this.popup.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
@@ -94,7 +111,11 @@ export class Hud {
     // never below 2x: on short landscape phones a little scrolling beats unreadable text
     const ui = Math.min(L.scale, Math.max(2, fit));
     document.documentElement.style.setProperty('--ui-px', `${ui}px`);
-    document.documentElement.style.setProperty('--ui-fs', `${Math.max(16, Math.round((ui * 8) / 4) * 4)}px`);
+    document.documentElement.style.setProperty(
+      '--ui-fs',
+      `${Math.max(16, Math.round((ui * 8) / 4) * 4)}px`,
+    );
+    requestAnimationFrame(() => this.placeCoach());
     const r = L.runButton;
     Object.assign(this.fleeBtn.style, {
       left: `${(r.x + r.w / 2) * L.scale}px`,
@@ -120,7 +141,9 @@ export class Hud {
     if (w) {
       const last = w.kills.at(-1);
       this.weapon.innerHTML = `${icon('sword')}<b>${w.card.rank}</b>${
-        last ? `<span class="dim"> hits&nbsp;${s.rules.strictBinding ? '&lt;' : '≤'}${rankLabel(last.rank)}</span>` : '<span class="dim"> fresh</span>'
+        last
+          ? `<span class="dim"> hits&nbsp;${s.rules.strictBinding ? '&lt;' : '≤'}${rankLabel(last.rank)}</span>`
+          : '<span class="dim"> fresh</span>'
       }`;
       this.weapon.title = `${cardName(w.card)} (${w.card.rank}). ${
         last ? `Can only strike foes ${limitText(s, last.rank)}.` : 'Can strike any foe.'
@@ -134,7 +157,9 @@ export class Hud {
     this.roomNo.innerHTML = `${icon('door')}<b>${s.roomNumber}</b>`;
     this.roomNo.title = `Room ${s.roomNumber}`;
     this.potion.innerHTML = icon(s.potionUsedThisRoom ? 'potionUsed' : 'potion');
-    this.potion.title = s.potionUsedThisRoom ? 'Potion already drunk this room' : 'A potion may be drunk this room';
+    this.potion.title = s.potionUsedThisRoom
+      ? 'Potion already drunk this room'
+      : 'A potion may be drunk this room';
     this.potion.classList.toggle('used', s.potionUsedThisRoom);
 
     const run = canRun(s);
@@ -184,7 +209,7 @@ export class Hud {
     const lines = options
       .map(
         (o) =>
-          `<div class="${o.legal ? '' : 'bad'}">${options.length > 1 ? `<b>${o.label}:</b> ` : ''}${o.legal ? o.detail : o.reason ?? o.detail}</div>`,
+          `<div class="${o.legal ? '' : 'bad'}">${options.length > 1 ? `<b>${o.label}:</b> ` : ''}${o.legal ? o.detail : (o.reason ?? o.detail)}</div>`,
       )
       .join('');
     this.tip.innerHTML = `<div class="tip-title ${kind}">${cardTitle(card)}</div>${lines}`;
@@ -211,10 +236,22 @@ export class Hud {
     this.popup.append(title);
     for (const o of options) {
       const b = el('button', `btn choice ${o.legal ? '' : 'illegal'}`);
-      const ic: IconName = o.label === 'Weapon' ? 'sword' : o.label === 'Fists' ? 'skull' : o.label === 'Equip' ? 'sword' : 'potion';
-      const delta = o.hpDelta < 0 ? `<b class="neg">${o.hpDelta}</b>` : o.hpDelta > 0 ? `<b class="pos">+${o.hpDelta}</b>` : `<b>±0</b>`;
+      const ic: IconName =
+        o.label === 'Weapon'
+          ? 'sword'
+          : o.label === 'Fists'
+            ? 'skull'
+            : o.label === 'Equip'
+              ? 'sword'
+              : 'potion';
+      const delta =
+        o.hpDelta < 0
+          ? `<b class="neg">${o.hpDelta}</b>`
+          : o.hpDelta > 0
+            ? `<b class="pos">+${o.hpDelta}</b>`
+            : `<b>±0</b>`;
       b.innerHTML = `${icon(ic)}<span>${o.label}</span>${delta}<kbd>${o.label[0]}</kbd>`;
-      b.title = o.legal ? o.detail : o.reason ?? '';
+      b.title = o.legal ? o.detail : (o.reason ?? '');
       b.disabled = !o.legal;
       b.onclick = () => this.h.choose(o);
       this.popup.append(b);
@@ -241,8 +278,35 @@ export class Hud {
     skip.onclick = () => onSkip?.();
     this.coach.querySelector('.coach-head')!.append(skip);
     this.coach.classList.remove('pop');
+    this.placeCoach(); // measure before the slide-in animation offsets it
     void this.coach.offsetWidth;
     this.coach.classList.add('pop');
+  }
+
+  /**
+   * The coach sits at the bottom unless it would hide the cards or the Flee button
+   * (short landscape screens), in which case it moves to the top. It never takes taps
+   * either way, apart from its Skip button.
+   */
+  placeCoach() {
+    const L = this.layout;
+    if (!L || !this.coach.classList.contains('show')) return;
+    this.coach.classList.remove('top');
+    const anim = this.coach.classList.contains('pop');
+    this.coach.classList.remove('pop');
+    const box = this.coach.getBoundingClientRect();
+    if (anim) this.coach.classList.add('pop');
+    const origin = this.root.getBoundingClientRect();
+    const S = L.scale;
+    const keep = [
+      this.fleeBtn.getBoundingClientRect(),
+      ...L.slots.map(
+        (p) => new DOMRect(origin.left + p.x * S, origin.top + p.y * S, CARD_W * S, CARD_H * S),
+      ),
+    ];
+    const hits = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    if (keep.some((r) => hits(box, r))) this.coach.classList.add('top');
   }
 
   hintFlee(on: boolean) {

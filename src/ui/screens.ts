@@ -108,7 +108,9 @@ export class Screens {
       hard: `${RULES.hard.maxHp} HP · for the battle-scarred`,
     };
     const paint = () => {
-      row.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === this.difficulty));
+      row
+        .querySelectorAll('button')
+        .forEach((b) => b.classList.toggle('on', b.dataset.d === this.difficulty));
       note.textContent = notes[this.difficulty];
     };
     for (const d of ['easy', 'normal', 'hard'] as Difficulty[]) {
@@ -140,10 +142,14 @@ export class Screens {
     if (challenge !== null) {
       menu.append(
         el('div', 'banner', `A challenge awaits: dungeon <b>${seedCode(challenge)}</b>`),
-        this.button('Accept Challenge', () => {
-          history.replaceState(null, '', location.pathname); // don't re-offer it on return
-          this.h.newRun({ mode: 'seeded', seed: challenge });
-        }, 'primary'),
+        this.button(
+          'Accept Challenge',
+          () => {
+            history.replaceState(null, '', location.pathname); // don't re-offer it on return
+            this.h.newRun({ mode: 'seeded', seed: challenge });
+          },
+          'primary',
+        ),
       );
     }
     const today = dateKey();
@@ -155,7 +161,13 @@ export class Screens {
     );
     const newbie = !localStorage.getItem('scoundrel.tutorialDone') && loadStats().runs < 3;
     if (newbie && challenge === null)
-      menu.append(this.button('Tutorial <small>new here?</small>', () => this.h.newRun({ mode: 'tutorial' }), 'daily'));
+      menu.append(
+        this.button(
+          'Tutorial <small>new here?</small>',
+          () => this.h.newRun({ mode: 'tutorial' }),
+          'daily',
+        ),
+      );
     menu.append(
       this.button('Descend', () => this.h.newRun(), challenge === null ? 'primary' : ''),
       this.difficultyPicker(),
@@ -225,7 +237,10 @@ export class Screens {
         ),
       );
     }
-    p.append(list, this.button('Back', () => this.backTo()));
+    p.append(
+      list,
+      this.button('Back', () => this.backTo()),
+    );
     this.show(p, 'scores');
   }
 
@@ -303,7 +318,8 @@ export class Screens {
     let breakdown: string;
     if (won) {
       const last = state.lastResolved;
-      const bonus = state.hp === state.rules.maxHp && last && kindOf(last) === 'potion' ? last.rank : 0;
+      const bonus =
+        state.hp === state.rules.maxHp && last && kindOf(last) === 'potion' ? last.rank : 0;
       breakdown = `${state.hp} HP${bonus ? ` + ${bonus} potion bonus` : ''}`;
     } else {
       const left = [...state.deck, ...roomCards(state)].filter((c) => kindOf(c) === 'monster');
@@ -324,8 +340,9 @@ export class Screens {
       run.mode === 'random'
         ? []
         : [
-            this.button(run.mode === 'daily' ? 'Retry Daily (practice)' : 'Retry This Dungeon', () =>
-              this.h.newRun({ mode: run.mode, seed: run.seed }),
+            this.button(
+              run.mode === 'daily' ? 'Retry Daily (practice)' : 'Retry This Dungeon',
+              () => this.h.newRun({ mode: run.mode, seed: run.seed }),
             ),
           ];
     menu.append(

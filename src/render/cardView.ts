@@ -1,7 +1,16 @@
 import { Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { cardFrames } from '../art/cardArt';
 import { PALETTE as P } from '../art/palette';
-import { CARD_H, CARD_W, CIRCLE_CX, CIRCLE_CY, KIND_COLOR, cardBack, cardFace, runeCircle } from '../art/tiles';
+import {
+  CARD_H,
+  CARD_W,
+  CIRCLE_CX,
+  CIRCLE_CY,
+  KIND_COLOR,
+  cardBack,
+  cardFace,
+  runeCircle,
+} from '../art/tiles';
 import { kindOf, type Card } from '../core/cards';
 import { SPRITE_SPACE } from './layout';
 import { texture } from './textures';
@@ -79,7 +88,15 @@ export class CardView extends Container {
     this.summon.addChild(this.figure);
     this.summon.mask = this.reveal;
 
-    this.addChild(this.outline, this.face, this.shadow, this.circle, this.beam, this.summon, this.reveal);
+    this.addChild(
+      this.outline,
+      this.face,
+      this.shadow,
+      this.circle,
+      this.beam,
+      this.summon,
+      this.reveal,
+    );
     this.outline.visible = false;
     this.outline
       .rect(-1, -1, CARD_W + 2, CARD_H + 1)
@@ -101,7 +118,10 @@ export class CardView extends Container {
     const focus = (this.hovered || this.selected) && !this.dimmed;
     this.hoverLift += ((focus ? 4 : 0) - this.hoverLift) * 0.25;
     this.squash *= 0.82;
-    this.figure.scale.set(FIGURE_SCALE * (1 + this.squash * 0.08), FIGURE_SCALE * (1 - this.squash * 0.12));
+    this.figure.scale.set(
+      FIGURE_SCALE * (1 + this.squash * 0.08),
+      FIGURE_SCALE * (1 - this.squash * 0.12),
+    );
     this.figure.y = Math.round(-4 - this.lift - this.hoverLift) + bob;
     this.outline.visible = (focus || this.hinted) && this.showFigure;
     if (this.outline.visible) {
@@ -117,11 +137,19 @@ export class CardView extends Container {
     const shown = Math.ceil((h + 8) * this.manifest);
     if (shown !== this.last.shown) {
       this.last.shown = shown;
-      this.reveal.clear().rect(CIRCLE_CX - 40, CIRCLE_CY + 2 - shown, 80, shown + 2).fill(0xffffff);
+      this.reveal
+        .clear()
+        .rect(CIRCLE_CX - 40, CIRCLE_CY + 2 - shown, 80, shown + 2)
+        .fill(0xffffff);
     }
 
     // shadow under the figure shrinks as it floats higher
-    const sw = Math.max(4, Math.round(Math.min(26, this.figure.texture.width * FIGURE_SCALE) * 0.4 - (bob + this.lift) * 0.5));
+    const sw = Math.max(
+      4,
+      Math.round(
+        Math.min(26, this.figure.texture.width * FIGURE_SCALE) * 0.4 - (bob + this.lift) * 0.5,
+      ),
+    );
     const sa = this.showFigure ? Math.round(this.manifest * 10) : 0;
     if (sw !== this.last.sw || sa !== this.last.sa) {
       this.last.sw = sw;
@@ -131,8 +159,7 @@ export class CardView extends Container {
     }
 
     // light beam rising from the circle
-    const a =
-      this.showFigure && k > 0.01 ? Math.round((focus ? 0.22 : 0.1) * k * 100) / 100 : 0;
+    const a = this.showFigure && k > 0.01 ? Math.round((focus ? 0.22 : 0.1) * k * 100) / 100 : 0;
     if (a !== this.last.beam) {
       this.last.beam = a;
       this.beam.clear();
@@ -165,7 +192,11 @@ export class CardView extends Container {
     this.manifest = 0;
     this.glow = 0;
     await tw.run(140, (t) => (this.glow = t * 1.6));
-    await tw.run(260, (t) => (this.manifest = t), (t) => t);
+    await tw.run(
+      260,
+      (t) => (this.manifest = t),
+      (t) => t,
+    );
     await tw.run(160, (t) => (this.glow = 1.6 - 0.6 * t));
   }
 

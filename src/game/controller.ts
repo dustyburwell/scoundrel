@@ -98,11 +98,16 @@ export class Controller {
         busy: this.busy,
         tweens: this.scene.tw.busy,
         slots: this.scene.layout.slots,
-        room: this.scene.room.map((v) => v && { x: v.x, y: v.y, a: v.alpha, m: v.manifest, g: v.glow }),
+        room: this.scene.room.map(
+          (v) => v && { x: v.x, y: v.y, a: v.alpha, m: v.manifest, g: v.glow },
+        ),
       });
     }, 250);
     // ?deck=S5,H9,D3 plays a scripted dungeon (top first)
-    const deck = q.get('deck')?.split(',').map((t) => makeCard(t[0] as Suit, Number(t.slice(1))));
+    const deck = q
+      .get('deck')
+      ?.split(',')
+      .map((t) => makeCard(t[0] as Suit, Number(t.slice(1))));
     await this.newRun({ mode: 'seeded', seed: Number(q.get('seed') ?? 1), deck });
     for (let i = 0; i < Number(q.get('steps') ?? 0) && this.state?.status === 'playing'; i++) {
       const acts = legalActions(this.state).filter((a) => a.type !== 'run');
@@ -127,6 +132,7 @@ export class Controller {
     const deck = mode === 'tutorial' ? TUTORIAL_DECK : opts.deck;
     this.tutorialStep = mode === 'tutorial' ? 0 : null;
     this.hud.setCoach(null);
+    this.scene.tw.flush(); // settle anything still animating from a run left mid-move
     this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
@@ -154,7 +160,7 @@ export class Controller {
   private tutorialStep: number | null = null;
 
   private get guide(): TutorialStep | null {
-    return this.tutorialStep === null ? null : TUTORIAL[this.tutorialStep] ?? null;
+    return this.tutorialStep === null ? null : (TUTORIAL[this.tutorialStep] ?? null);
   }
 
   private showCoach() {
@@ -173,6 +179,8 @@ export class Controller {
   /** Abandon the current run (or tutorial) and return to the title. */
   private leaveRun() {
     this.state = null;
+    this.busy = false;
+    this.scene.tw.flush();
     this.tutorialStep = null;
     this.showCoach();
     audio.setHeartbeat(false);
@@ -266,7 +274,13 @@ export class Controller {
     this.state = result.state;
     this.scene.setHover(null);
     this.hud.fleeBtn.disabled = true;
-    await this.scene.play(result.events, result.state);
+    try {
+      await this.scene.play(result.events, result.state);
+    } catch (err) {
+      if (this.state === result.state) throw err; // a real bug, not a torn-down table
+    }
+    // the run was left (Skip / Abandon / a new run) while this move animated
+    if (this.state !== result.state) return;
     this.scene.tw.speed = this.baseSpeed;
     this.shownHp = result.state.hp;
     this.busy = false;
