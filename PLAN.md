@@ -16,9 +16,10 @@ Tasks are tracked as GitHub Issues on `dustyburwell/scoundrel`, grouped into mil
 | Card presentation | "Summoning circle": each card is a rune-inscribed tile on the table; when dealt, a pixel summon animation materializes the creature/item above it, idling with a bob/glow. |
 | Audio | Generated chiptune SFX + music (WebAudio). |
 | Persistence | Local high scores + stats in localStorage. |
+| Font | VT323 for all UI text, sized in 4px steps so it stays crisp. Pixelify Sans was too hard to read. |
 | Onboarding | Pixel-styled "How to Play" rules screen only. |
-| Hosting | Local (`npm run dev`) for now. |
-| Deferred | Seeded / daily dungeon, difficulty modes, PWA, keyboard shortcuts, interactive tutorial. |
+| Hosting | Local (`npm run dev`), LAN share (`npm run share`), and GitHub Pages via Actions once pushed. |
+| Post-v1 (M7, done) | Daily + shareable seeded dungeons, difficulty modes (Easy 25 HP lenient binding / Normal / Hard 15 HP), PWA offline, keyboard shortcuts, interactive tutorial. |
 
 ## Rules (as implemented)
 

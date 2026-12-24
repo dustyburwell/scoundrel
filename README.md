@@ -12,6 +12,17 @@ npm test           # rules + storage tests
 npm run build      # typecheck + production build into dist/
 ```
 
+## Deploy (GitHub Pages)
+
+`.github/workflows/pages.yml` tests, builds and deploys `dist/` on every push to `main`. One-time setup:
+
+1. Push the repo.
+2. In **Settings → Pages**, set **Source** to **GitHub Actions**.
+   Pages on a private repo needs a paid plan; otherwise, make the repo public.
+3. The site will be at `https://<user>.github.io/scoundrel/`. Asset URLs are relative (`base: './'`), so it also works under that subpath.
+
+GitHub Pages is served over HTTPS, so it can be installed as an app and played offline.
+
 ## Dev tools
 
 - **Pause live reload while playtesting:** click the badge in the bottom-left corner, or run `npm run reload:pause` and `npm run reload:resume`. Edits made while paused are applied as one reload when you resume.
