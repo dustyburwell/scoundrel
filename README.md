@@ -42,3 +42,7 @@ src/game/     controller wiring state ⇄ scene ⇄ HUD
 ```
 
 The plan and design decisions are in [PLAN.md](PLAN.md). Tasks are tracked as GitHub Issues.
+
+## Credits
+
+*Scoundrel* was designed by Zach Gage and Kurt Bieg (2011). This web version is by Dusty Burwell.

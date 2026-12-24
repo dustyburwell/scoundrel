@@ -88,6 +88,13 @@ export class Hud {
     // VT323 stays crisp in 4px steps; aim for ~8 art pixels of text height
     const fs = Math.max(16, Math.round((L.scale * 8) / 4) * 4);
     document.documentElement.style.setProperty('--fs', `${fs}px`);
+    // menus use the same pixel grid, capped so the title screen (~265 art px tall) fits the window
+    const step = (window.devicePixelRatio || 1) >= 2 ? 0.5 : 1;
+    const fit = Math.max(1, Math.floor(window.innerHeight / 265 / step) * step);
+    // never below 2x: on short landscape phones a little scrolling beats unreadable text
+    const ui = Math.min(L.scale, Math.max(2, fit));
+    document.documentElement.style.setProperty('--ui-px', `${ui}px`);
+    document.documentElement.style.setProperty('--ui-fs', `${Math.max(16, Math.round((ui * 8) / 4) * 4)}px`);
     const r = L.runButton;
     Object.assign(this.fleeBtn.style, {
       left: `${(r.x + r.w / 2) * L.scale}px`,

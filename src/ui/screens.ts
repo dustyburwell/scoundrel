@@ -169,7 +169,11 @@ export class Screens {
         this.scores();
       }),
     );
-    p.append(menu, this.soundToggles());
+    const credits = el('p', 'credits');
+    credits.innerHTML =
+      'Scoundrel was designed by <b>Zach Gage</b> &amp; <b>Kurt Bieg</b> (2011).<br>' +
+      'This version was made by <a href="https://github.com/dustyburwell/scoundrel" target="_blank" rel="noopener">Dusty Burwell</a>.';
+    p.append(menu, this.soundToggles(), credits);
     this.show(p, 'title');
   }
 
