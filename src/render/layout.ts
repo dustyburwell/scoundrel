@@ -4,7 +4,7 @@ import { CARD_H, CARD_W } from '../art/tiles';
 export const HUD_H = 20;
 /** Space reserved above a card for its summoned sprite. */
 export const SPRITE_SPACE = 50;
-export const KILL_STEP = 7;
+export const KILL_STEP = 9;
 
 export interface Pt {
   x: number;
@@ -49,7 +49,7 @@ function pickScale(w: number, h: number, needW: number, needH: number) {
 
 export function computeLayout(cssW: number, cssH: number): Layout {
   const portrait = cssH > cssW * 1.05;
-  const needW = portrait ? ROOM_W + 12 : ROOM_W + CARD_W * 2 + 7 * KILL_STEP + 60;
+  const needW = portrait ? ROOM_W + 12 : ROOM_W + CARD_W * 2 + 6 * KILL_STEP + 72;
   const needH = portrait ? HUD_H + BLOCK_H * 2 + BUTTON_H + 40 : HUD_H + BLOCK_H + BUTTON_H + 48;
   const scale = pickScale(cssW, cssH, needW, needH);
   const vw = cssW / scale;
@@ -64,7 +64,7 @@ export function computeLayout(cssW: number, cssH: number): Layout {
     const slots = [0, 1, 2, 3].map((i) => ({ x: roomX + i * (CARD_W + GAP), y: cardY }));
     const deck = { x: roomX - CARD_W - 18, y: cardY };
     const weapon = { x: roomX + ROOM_W + 18, y: cardY };
-    const tableW = Math.min(vw - 8, ROOM_W + 2 * (CARD_W + 18) + 7 * KILL_STEP + 28);
+    const tableW = Math.min(vw - 8, ROOM_W + 2 * (CARD_W + 18) + 6 * KILL_STEP + 40);
     const table = {
       x: Math.round(cx - tableW / 2),
       y: top + 10,

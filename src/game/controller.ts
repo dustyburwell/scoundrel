@@ -72,6 +72,7 @@ export class Controller {
     window.addEventListener('keydown', (e) => this.key(e));
 
     this.hud.visible(false);
+    if (import.meta.env.DEV) (window as unknown as { __ctl: Controller }).__ctl = this;
     const q = new URLSearchParams(location.search);
     if (import.meta.env.DEV && q.has('run')) this.devRun(q);
     else this.screens.title();

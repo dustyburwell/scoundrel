@@ -9,6 +9,9 @@ import { computeLayout, type Layout, type Pt } from './layout';
 import { freshTexture, texture } from './textures';
 import { Tweener, ease } from './tween';
 
+const Z_ROOM = 100;
+const Z_WEAPON = 50;
+
 export interface SceneHandlers {
   tap(slot: number): void;
   hover(slot: number | null): void;
@@ -53,6 +56,7 @@ export class Scene {
       this.slotMarks.push(m);
       this.bg.addChild(m);
     }
+    this.cards.sortableChildren = true;
     this.world.addChild(this.bg, this.deckPile, this.cards, this.fx.layer);
     app.stage.addChild(this.world);
     app.ticker.add((t) => this.tick(t.deltaMS / 1000));
@@ -109,17 +113,20 @@ export class Scene {
     v.on('pointertap', () => this.handlers.tap(slot));
     v.on('pointerover', () => this.handlers.hover(slot));
     v.on('pointerout', () => this.handlers.hover(null));
+    v.zIndex = Z_ROOM;
     this.cards.addChild(v);
     return v;
   }
 
   private setWeapon(w: Weapon) {
     const v = new CardView(w.card);
+    v.zIndex = Z_WEAPON;
     this.cards.addChild(v);
     this.weaponView = v;
-    this.kills = w.kills.map((k) => {
+    this.kills = w.kills.map((k, i) => {
       const kv = new CardView(k);
       kv.showFigure = false;
+      kv.zIndex = Z_WEAPON - 1 - i;
       this.cards.addChild(kv);
       return kv;
     });
@@ -128,8 +135,8 @@ export class Scene {
 
   private killPos(i: number): Pt {
     const L = this.layout;
-    const step = L.killStep;
-    return { x: L.weapon.x + (i + 1) * step, y: L.weapon.y + 2 + i };
+    // Kills tuck behind the weapon, fanned right so each one's corner rank peeks out.
+    return { x: L.weapon.x + 12 + i * L.killStep, y: L.weapon.y };
   }
 
   private placeWeapon(animate: boolean) {
@@ -294,9 +301,9 @@ export class Scene {
     const p = this.killPos(this.kills.length);
     v.showFigure = false;
     v.eventMode = 'none';
-    this.cards.addChild(v);
     this.kills.push(v);
     await this.slide(v, p, 220);
+    v.zIndex = Z_WEAPON - this.kills.length;
   }
 
   private slashFx(at: Pt) {
@@ -326,6 +333,7 @@ export class Scene {
     }
     this.sfx('equip');
     await this.slide(v, this.layout.weapon, 260, ease.outBack);
+    v.zIndex = Z_WEAPON;
     this.fx.burst(v.x + CIRCLE_CX, v.y + CIRCLE_CY - 8, P.c, 10, { speed: 30, up: 10, gravity: 20 });
   }
 
