@@ -153,6 +153,9 @@ export class Screens {
       () => this.h.newRun({ mode: 'daily' }),
       challenge === null && !played ? 'daily' : '',
     );
+    const newbie = !localStorage.getItem('scoundrel.tutorialDone') && loadStats().runs < 3;
+    if (newbie && challenge === null)
+      menu.append(this.button('Tutorial <small>new here?</small>', () => this.h.newRun({ mode: 'tutorial' }), 'daily'));
     menu.append(
       this.button('Descend', () => this.h.newRun(), challenge === null ? 'primary' : ''),
       this.difficultyPicker(),
@@ -193,7 +196,13 @@ export class Screens {
       <h3>⌨ Keyboard</h3>
       <p><b>1–4</b> pick a card · <b>W</b> weapon · <b>F</b> fists · <b>E</b> equip · <b>D</b> drink · <b>Enter</b> first choice · <b>R</b> flee · <b>Esc</b> cancel / menu. Any key skips an animation.</p>
       </div>`;
-    p.append(this.button('Back', () => this.backTo()));
+    const row = el('div', 'row');
+    row.style.justifyContent = 'center';
+    row.append(
+      this.button('Play Tutorial', () => this.h.newRun({ mode: 'tutorial' })),
+      this.button('Back', () => this.backTo()),
+    );
+    p.append(row);
     this.show(p, 'rules');
   }
 
@@ -266,6 +275,22 @@ export class Screens {
     );
     p.append(menu, this.soundToggles());
     this.show(p, 'menu');
+  }
+
+  tutorialDone(won: boolean, score: number) {
+    const p = el('div', `panel end-panel ${won ? 'won' : 'lost'}`);
+    p.innerHTML = `${icon(won ? 'crown' : 'skull', 'end-icon')}
+      <h1 class="logo ${won ? 'gold' : 'blood'}">${won ? 'Well Done!' : 'Slain'}</h1>
+      <p class="sub">${won ? `You escaped the training dungeon with ${score} HP.` : 'Even scoundrels fall. You know the rules now.'}</p>
+      <p class="sub">The real dungeon is shuffled, and it is far less kind.</p>`;
+    const menu = el('div', 'stack');
+    menu.append(
+      this.button('Descend', () => this.h.newRun(), 'primary'),
+      this.button('Replay Tutorial', () => this.h.newRun({ mode: 'tutorial' })),
+      this.button('Title', () => this.title()),
+    );
+    p.append(menu);
+    this.show(p, 'end');
   }
 
   end(state: GameState, stats: Stats, rank: number, run: RunInfo & { dailyFirst: boolean }) {

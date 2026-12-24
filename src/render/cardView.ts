@@ -38,6 +38,8 @@ export class CardView extends Container {
   hovered = false;
   /** Card whose action popup is open. */
   selected = false;
+  /** Tutorial pointer: pulsing gold outline. */
+  hinted = false;
   dimmed = false;
   /** Eased hover/selection float, separate from animation `lift`. */
   private hoverLift = 0;
@@ -101,10 +103,10 @@ export class CardView extends Container {
     this.squash *= 0.82;
     this.figure.scale.set(FIGURE_SCALE * (1 + this.squash * 0.08), FIGURE_SCALE * (1 - this.squash * 0.12));
     this.figure.y = Math.round(-4 - this.lift - this.hoverLift) + bob;
-    this.outline.visible = focus && this.showFigure;
+    this.outline.visible = (focus || this.hinted) && this.showFigure;
     if (this.outline.visible) {
-      this.outline.tint = this.color;
-      this.outline.alpha = this.selected ? 1 : 0.55 + Math.sin(time * 8) * 0.2;
+      this.outline.tint = this.hinted && !focus ? 0xf2c14e : this.color;
+      this.outline.alpha = this.selected ? 1 : 0.55 + Math.sin(time * (this.hinted ? 5 : 8)) * 0.35;
     }
     if (this.frames.length > 1) {
       this.figure.texture = this.frames[Math.floor(time * 2 + this.phase) % this.frames.length];

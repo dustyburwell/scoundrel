@@ -200,6 +200,22 @@ img.end-icon { width: calc(var(--px) * 18); height: calc(var(--px) * 18); image-
 .difficulty-note { color: var(--dim); font-size: 0.9em; min-height: 1.2em; }
 .banner.dim { color: var(--dim); }
 
+/* --------------------------------------------------------------- tutorial coach */
+.coach {
+  position: absolute; left: 50%; bottom: calc(var(--px) * 3); transform: translateX(-50%);
+  width: min(94vw, calc(var(--px) * 170)); background: #1e1729f0; padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  border: var(--px) solid var(--gold); box-shadow: 0 var(--px) 0 var(--ink); display: none; z-index: 4;
+}
+.coach.show { display: block; }
+.coach.pop { animation: rise 220ms steps(5); }
+.coach-head { display: flex; justify-content: space-between; align-items: center; color: var(--gold); margin-bottom: calc(var(--px) * 1); }
+.coach-skip { padding: 0 calc(var(--px) * 3); background: #241c31; color: var(--dim); }
+.coach-text { color: var(--mist); }
+.coach b { color: var(--bone); }
+.coach b.monster { color: #ff6b7d; } .coach b.weapon { color: var(--rune); } .coach b.potion { color: var(--heal); }
+.flee-btn.hint { box-shadow: 0 0 0 var(--px) var(--gold), 0 0 calc(var(--px) * 4) var(--gold); animation: pulse-hint 0.9s steps(2) infinite; }
+@keyframes pulse-hint { 50% { box-shadow: 0 0 0 var(--px) var(--gold); } }
+
 /* --------------------------------------------------------------- run moods */
 #ui::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 600ms;

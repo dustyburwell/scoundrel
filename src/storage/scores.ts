@@ -1,6 +1,6 @@
 /** Local high scores and lifetime stats, versioned in localStorage. */
 
-export type RunMode = 'random' | 'daily' | 'seeded';
+export type RunMode = 'random' | 'daily' | 'seeded' | 'tutorial';
 
 export interface ScoreEntry {
   /** How the dungeon was chosen (absent in older saves = random). */

@@ -6,6 +6,7 @@ import { cardOptions, legalActions, type CardOption } from '../core/options';
 import { randomSeed } from '../core/rng';
 import { dailySeed, dateKey } from '../core/seed';
 import type { RunInfo } from '../ui/screens';
+import { TUTORIAL, TUTORIAL_DECK, matches, type TutorialStep } from './tutorial';
 import { Scene } from '../render/scene';
 import { recordRun } from '../storage/scores';
 import { Hud } from '../ui/hud';
@@ -34,14 +35,7 @@ export class Controller {
     this.screens = new Screens(ui, {
       newRun: (opts) => this.newRun(opts),
       resume: () => this.screens.close(),
-      abandon: () => {
-        this.state = null;
-        audio.setHeartbeat(false);
-        document.body.classList.remove('run-won', 'run-lost', 'low-hp');
-        this.scene.sync(emptyState());
-        this.hud.visible(false);
-        this.screens.title();
-      },
+      abandon: () => this.leaveRun(),
     });
     this.scene = new Scene(app, {
       tap: (slot) => this.tap(slot),
@@ -130,7 +124,9 @@ export class Controller {
     // daily and shared dungeons are always Normal so scores compare
     const difficulty = mode === 'random' ? this.screens.difficulty : 'normal';
     this.run = { mode, seed, day, difficulty };
-    const deck = opts.deck;
+    const deck = mode === 'tutorial' ? TUTORIAL_DECK : opts.deck;
+    this.tutorialStep = mode === 'tutorial' ? 0 : null;
+    this.hud.setCoach(null);
     this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
@@ -144,10 +140,46 @@ export class Controller {
     this.hud.visible(true);
     this.hud.render(state);
     this.busy = true;
+    this.showCoach();
     await this.scene.play(events, state);
     this.busy = false;
     this.scene.tw.speed = this.baseSpeed;
     this.refresh();
+    this.showCoach();
+  }
+
+  /* ------------------------------------------------------------ tutorial */
+
+  /** Index into TUTORIAL while a tutorial run is active. */
+  private tutorialStep: number | null = null;
+
+  private get guide(): TutorialStep | null {
+    return this.tutorialStep === null ? null : TUTORIAL[this.tutorialStep] ?? null;
+  }
+
+  private showCoach() {
+    const g = this.guide;
+    if (!g) {
+      this.hud.setCoach(null);
+      this.scene.setHint(null);
+      this.hud.hintFlee(false);
+      return;
+    }
+    this.hud.setCoach(g.text, () => this.leaveRun(), this.tutorialStep! + 1, TUTORIAL.length);
+    this.scene.setHint(typeof g.highlight === 'number' ? g.highlight : null);
+    this.hud.hintFlee(g.highlight === 'flee');
+  }
+
+  /** Abandon the current run (or tutorial) and return to the title. */
+  private leaveRun() {
+    this.state = null;
+    this.tutorialStep = null;
+    this.showCoach();
+    audio.setHeartbeat(false);
+    document.body.classList.remove('run-won', 'run-lost', 'low-hp');
+    this.scene.sync(emptyState());
+    this.hud.visible(false);
+    this.screens.title();
   }
 
   private refresh() {
@@ -213,6 +245,13 @@ export class Controller {
   private async act(action: Action) {
     const s = this.state;
     if (!s || this.busy || s.status !== 'playing') return;
+    const g = this.guide;
+    if (g && !matches(g, action)) {
+      audio.play('deny');
+      this.hud.toast('Follow the guide for now');
+      this.closePopup();
+      return;
+    }
     let result;
     try {
       result = step(s, action);
@@ -232,6 +271,10 @@ export class Controller {
     this.shownHp = result.state.hp;
     this.busy = false;
     this.refresh();
+    if (g?.expect) {
+      this.tutorialStep!++;
+      this.showCoach();
+    }
     if (result.state.status !== 'playing') this.finish(result.state);
   }
 
@@ -241,6 +284,15 @@ export class Controller {
     document.body.classList.remove('low-hp');
     document.body.classList.add(won ? 'run-won' : 'run-lost');
     audio.play(won ? 'victory' : 'death');
+    if (this.run.mode === 'tutorial') {
+      this.tutorialStep = null;
+      this.showCoach();
+      localStorage.setItem('scoundrel.tutorialDone', '1');
+      await this.scene.tw.wait(won ? 600 : 900);
+      this.hud.visible(false);
+      this.screens.tutorialDone(won, state.score!);
+      return;
+    }
     const { stats, rank, dailyFirst } = recordRun({
       mode: this.run.mode,
       day: this.run.day,

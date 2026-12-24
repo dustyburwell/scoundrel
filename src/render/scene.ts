@@ -225,6 +225,11 @@ export class Scene {
     this.showcase = [];
   }
 
+  setHint(slot: number | null) {
+    this.room.forEach((v, i) => v && (v.hinted = i === slot));
+    if (this.weaponView) this.weaponView.hinted = false;
+  }
+
   setSelected(slot: number | null) {
     this.room.forEach((v, i) => v && (v.selected = i === slot));
   }

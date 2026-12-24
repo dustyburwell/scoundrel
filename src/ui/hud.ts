@@ -56,6 +56,7 @@ export class Hud {
   private tip = el('div', 'tooltip');
   private popup = el('div', 'popup');
   private flashEl = el('div', 'screen-flash');
+  private coach = el('div', 'coach');
   /** Keyboard hints (1–4) under each room slot. */
   private slotKeys = [1, 2, 3, 4].map((n) => el('kbd', 'slot-key', String(n)));
   private shownHp = MAX_HP;
@@ -76,7 +77,7 @@ export class Hud {
     const spacer = el('div', 'spacer');
     this.bar.append(this.hpBox, this.weapon, spacer, this.potion, this.deck, this.roomNo, this.menuBtn);
     this.fleeBtn.onclick = () => this.h.flee();
-    this.root.append(this.flashEl, this.bar, this.fleeBtn, ...this.slotKeys, this.tip, this.popup);
+    this.root.append(this.flashEl, this.coach, this.bar, this.fleeBtn, ...this.slotKeys, this.tip, this.popup);
     parent.append(this.root);
     this.popup.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
@@ -222,6 +223,23 @@ export class Hud {
 
   hidePopup() {
     this.popup.classList.remove('show');
+  }
+
+  /** Tutorial coach panel; null hides it. */
+  setCoach(html: string | null, onSkip?: () => void, step = 0, total = 0) {
+    this.coach.classList.toggle('show', html !== null);
+    if (html === null) return;
+    this.coach.innerHTML = `<div class="coach-head"><span>Tutorial ${step}/${total}</span></div><div class="coach-text">${html}</div>`;
+    const skip = el('button', 'btn coach-skip', 'Skip');
+    skip.onclick = () => onSkip?.();
+    this.coach.querySelector('.coach-head')!.append(skip);
+    this.coach.classList.remove('pop');
+    void this.coach.offsetWidth;
+    this.coach.classList.add('pop');
+  }
+
+  hintFlee(on: boolean) {
+    this.fleeBtn.classList.toggle('hint', on);
   }
 
   toast(text: string, kind: 'bad' | 'good' = 'bad') {
