@@ -75,6 +75,14 @@ export class Controller {
     window.addEventListener('keydown', (e) => this.key(e));
 
     this.hud.visible(false);
+    this.screens.onTitle = () => {
+      if (!this.state || this.state.status !== 'playing') {
+        if (this.state) this.scene.sync(emptyState());
+        this.state = null;
+        this.hud.visible(false);
+      }
+      this.scene.startShowcase();
+    };
     if (import.meta.env.DEV) (window as unknown as { __ctl: Controller }).__ctl = this;
     const q = new URLSearchParams(location.search);
     if (import.meta.env.DEV && q.has('run')) this.devRun(q);
@@ -109,6 +117,7 @@ export class Controller {
   }
 
   private async newRun(seed = randomSeed()) {
+    this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     audio.unlock();

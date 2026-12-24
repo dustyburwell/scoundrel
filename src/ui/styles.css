@@ -123,6 +123,7 @@ img.icon { width: calc(var(--px) * 9); height: calc(var(--px) * 9); image-render
 
 /* --------------------------------------------------------------- screens */
 .screen-layer.show { pointer-events: auto; background: rgba(13, 10, 20, 0.72); }
+.screen-layer.show:has(.screen.title) { background: radial-gradient(ellipse at center, rgba(13,10,20,.75) 25%, rgba(13,10,20,.25) 70%); }
 .screen {
   position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: center;
   padding: calc(var(--px) * 4); animation: rise 220ms steps(5); overflow-y: auto; overscroll-behavior: contain;

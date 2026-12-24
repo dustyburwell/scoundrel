@@ -1,7 +1,8 @@
 import { Application, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
 import { PALETTE as P } from '../art/palette';
 import { CARD_H, CARD_W, CIRCLE_CX, CIRCLE_CY, cardBack, floorTile, slotMark, tableSurface, torch } from '../art/tiles';
-import type { Card } from '../core/cards';
+import { buildDungeonDeck, makeCard, type Card } from '../core/cards';
+import { shuffle } from '../core/rng';
 import type { GameEvent, GameState, Weapon } from '../core/game';
 import { CardView } from './cardView';
 import { Fx } from './fx';
@@ -98,6 +99,7 @@ export class Scene {
 
   /** Snap to a state without animation (new game / resize). */
   sync(state: GameState) {
+    this.stopShowcase();
     this.cards.removeChildren().forEach((c) => c.destroy());
     this.room = state.room.map((card, i) => (card ? this.makeRoomView(card, i) : null));
     this.weaponView = null;
@@ -182,6 +184,45 @@ export class Scene {
 
   setHover(slot: number | null) {
     this.room.forEach((v, i) => v && (v.hovered = i === slot));
+  }
+
+  /* ------------------------------------------------------------ title showcase */
+
+  private showcase: CardView[] = [];
+  private showcaseTimer: number | null = null;
+
+  /** Decorative summons idling on the table behind the title screen. */
+  startShowcase() {
+    if (this.showcaseTimer !== null) return;
+    const L = this.layout;
+    if (L.portrait) return; // the title fills a phone screen; no room for decor
+    const spots = [L.slots[0], L.slots[3], L.weapon];
+    const pool = shuffle(buildDungeonDeck(), Math.random);
+    const summon = async (i: number) => {
+      const v = new CardView(pool.pop() ?? makeCard('S', 14));
+      v.eventMode = 'none';
+      v.position.set(spots[i].x, spots[i].y);
+      this.cards.addChild(v);
+      this.showcase[i] = v;
+      await v.materialize(this.tw);
+    };
+    spots.forEach((_, i) => setTimeout(() => summon(i), 300 + i * 350));
+    let next = 0;
+    this.showcaseTimer = window.setInterval(async () => {
+      const i = next++ % spots.length;
+      const old = this.showcase[i];
+      if (!old) return;
+      await old.dematerialize(this.tw, 300);
+      old.destroy();
+      if (this.showcaseTimer !== null) await summon(i);
+    }, 2600);
+  }
+
+  stopShowcase() {
+    if (this.showcaseTimer !== null) clearInterval(this.showcaseTimer);
+    this.showcaseTimer = null;
+    for (const v of this.showcase) if (v && !v.destroyed) v.destroy();
+    this.showcase = [];
   }
 
   setSelected(slot: number | null) {
@@ -443,6 +484,7 @@ export class Scene {
     for (const v of this.room) v?.update(this.time);
     this.weaponView?.update(this.time);
     for (const k of this.kills) k.update(this.time);
+    for (const v of this.showcase) if (v && !v.destroyed) v.update(this.time);
     // torches
     const tick = Math.floor(this.time * 10);
     const f = tick % 3;

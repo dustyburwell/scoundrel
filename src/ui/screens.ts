@@ -80,7 +80,11 @@ export class Screens {
     return row;
   }
 
+  /** Called whenever the title screen opens. */
+  onTitle: () => void = () => {};
+
   title() {
+    this.onTitle();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     const p = el('div', 'panel title-panel');
     p.innerHTML = `${icon('crest', 'crest')}<h1 class="logo">Scoundrel</h1><p class="sub">A dungeon of forty-four cards</p>`;
