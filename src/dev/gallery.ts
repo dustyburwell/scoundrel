@@ -28,7 +28,8 @@ const show = (img: PixelImage, label: string, scale = SCALE) => {
   const c = toCanvas(img);
   c.style.cssText = `width:${img.w * scale}px;height:${img.h * scale}px;image-rendering:pixelated`;
   const box = document.createElement('div');
-  box.style.cssText = 'background:#0d0a14;padding:4px;display:flex;flex-direction:column;align-items:center';
+  box.style.cssText =
+    'background:#0d0a14;padding:4px;display:flex;flex-direction:column;align-items:center';
   const l = document.createElement('div');
   l.textContent = label;
   box.append(c, l);
@@ -43,3 +44,48 @@ show(slotMark(), 'slot');
 show(runeCircle(0), 'circle');
 show(torch(0), 'torch');
 show(tableSurface(120, 40), 'table', 3);
+
+// Idle animation frames: base frame beside each idle frame, for every monster.
+import { cardFrames } from '../art/cardArt';
+import { ICONS, iconDataUrl, type IconName } from '../art/icons';
+
+const heading = (text: string) => {
+  const h = document.createElement('div');
+  h.textContent = text;
+  h.style.cssText = 'width:100%;padding:8px 4px 2px;font-weight:bold';
+  root.append(h);
+};
+heading('Idle frames');
+for (const suit of ['C', 'S'] as const) {
+  for (let rank = 2; rank <= 14; rank++) {
+    const card = makeCard(suit, rank);
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#0d0a14;padding:4px;display:flex;gap:4px;align-items:flex-end';
+    for (const f of cardFrames(card)) {
+      const c = toCanvas(f);
+      c.style.cssText = `width:${f.w * 3}px;height:${f.h * 3}px;image-rendering:pixelated`;
+      box.append(c);
+    }
+    root.append(box);
+  }
+}
+
+// HUD icons at 1x, 2x and 4x (via iconDataUrl), on the dark UI background.
+heading('Icons');
+for (const name of Object.keys(ICONS) as IconName[]) {
+  const box = document.createElement('div');
+  box.style.cssText =
+    'background:#0d0a14;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:6px;align-items:flex-end';
+  for (const s of [1, 2, 4]) {
+    const im = document.createElement('img');
+    im.src = iconDataUrl(name, s);
+    row.append(im);
+  }
+  const l = document.createElement('div');
+  const { w, h } = ICONS[name];
+  l.textContent = `${name} ${w}x${h}`;
+  box.append(row, l);
+  root.append(box);
+}
