@@ -1,0 +1,196 @@
+import { audio } from '../audio/audio';
+import { kindOf } from '../core/cards';
+import { MAX_HP, roomCards, type GameState } from '../core/game';
+import { loadStats, type Stats } from '../storage/scores';
+import { el, icon } from './hud';
+
+export interface ScreenHandlers {
+  newRun(): void;
+  resume(): void;
+  abandon(): void;
+}
+
+/** Full-screen DOM panels: title, rules, hall of fame, menu, end of run. */
+export class Screens {
+  private layer = el('div', 'screen-layer');
+  private current: HTMLElement | null = null;
+  /** Where "Back" goes from rules / scores. */
+  private backTo: () => void = () => this.title();
+
+  constructor(
+    parent: HTMLElement,
+    private h: ScreenHandlers,
+  ) {
+    parent.append(this.layer);
+  }
+
+  get open() {
+    return this.current !== null;
+  }
+
+  close() {
+    this.current?.remove();
+    this.current = null;
+    this.layer.classList.remove('show');
+  }
+
+  private show(panel: HTMLElement, cls = '') {
+    this.close();
+    const wrap = el('div', `screen ${cls}`);
+    wrap.append(panel);
+    this.layer.append(wrap);
+    this.layer.classList.add('show');
+    this.current = wrap;
+  }
+
+  private button(label: string, onClick: () => void, cls = '') {
+    const b = el('button', `btn big ${cls}`, label);
+    b.onclick = () => {
+      audio.unlock();
+      audio.play('click');
+      onClick();
+    };
+    return b;
+  }
+
+  private soundToggles() {
+    const row = el('div', 'row');
+    const sfx = el('button', 'btn icon-btn');
+    const music = el('button', 'btn icon-btn');
+    const paint = () => {
+      sfx.innerHTML = icon(audio.settings.sfx ? 'soundOn' : 'soundOff');
+      sfx.title = `Sound effects: ${audio.settings.sfx ? 'on' : 'off'}`;
+      music.innerHTML = icon(audio.settings.music ? 'musicOn' : 'musicOff');
+      music.title = `Music: ${audio.settings.music ? 'on' : 'off'}`;
+    };
+    sfx.onclick = () => {
+      audio.unlock();
+      audio.setSettings({ sfx: !audio.settings.sfx });
+      audio.play('click');
+      paint();
+    };
+    music.onclick = () => {
+      audio.unlock();
+      audio.setSettings({ music: !audio.settings.music });
+      paint();
+    };
+    paint();
+    row.append(sfx, music);
+    return row;
+  }
+
+  title() {
+    const p = el('div', 'panel title-panel');
+    p.innerHTML = `${icon('crest', 'crest')}<h1 class="logo">Scoundrel</h1><p class="sub">A dungeon of forty-four cards</p>`;
+    const menu = el('div', 'stack');
+    menu.append(
+      this.button('Descend', () => this.h.newRun(), 'primary'),
+      this.button('How to Play', () => {
+        this.backTo = () => this.title();
+        this.rules();
+      }),
+      this.button('Hall of Fame', () => {
+        this.backTo = () => this.title();
+        this.scores();
+      }),
+    );
+    p.append(menu, this.soundToggles());
+    this.show(p, 'title');
+  }
+
+  rules() {
+    const p = el('div', 'panel rules-panel');
+    p.innerHTML = `
+      <h2>How to Play</h2>
+      <div class="scroll">
+      <p>Clear the dungeon: every one of the <b>44 cards</b> must be resolved. You begin with <b>${MAX_HP} HP</b>, and your health can never exceed it.</p>
+      <h3>${icon('skull')} Monsters, ♠ ♣</h3>
+      <p>Their value is their strength: 2–10, then J 11, Q 12, K 13, A 14. Bare-handed, you take damage equal to the monster's value.</p>
+      <h3>${icon('sword')} Weapons, ♦</h3>
+      <p>Choosing a weapon equips it, and your old weapon and its kills are discarded. Fighting with a weapon, you take the <b>monster minus the weapon</b> in damage (never below 0).</p>
+      <p>Once a weapon has slain a monster, it can only strike monsters <b>weaker than the last one it slew</b>. You may always choose to fight bare-handed instead.</p>
+      <h3>${icon('potion')} Potions, ♥</h3>
+      <p>Heal by the potion's value. Only <b>one potion per room</b>: other potions can't be chosen. If only potions remain, the extras are poured out without healing.</p>
+      <h3>${icon('door')} Rooms</h3>
+      <p>Each room deals 4 cards. Resolve 3 of them in any order, and the 4th carries into the next room.</p>
+      <p>Before touching a room you may <b>flee</b>: all 4 cards go to the bottom of the deck. You can't flee two rooms in a row.</p>
+      <h3>${icon('crown')} Scoring</h3>
+      <p><b>Survive:</b> your remaining HP. If you end at full health with a potion as your last card, add its value.<br><b>Die:</b> your HP minus every monster still in the dungeon.</p>
+      </div>`;
+    p.append(this.button('Back', () => this.backTo()));
+    this.show(p, 'rules');
+  }
+
+  scores() {
+    const s = loadStats();
+    const p = el('div', 'panel scores-panel');
+    p.innerHTML = `<h2>${icon('crown')} Hall of Fame</h2>${this.statsLine(s)}`;
+    const list = el('ol', 'scores');
+    if (!s.top.length) list.innerHTML = '<li class="dim">No runs yet. The dungeon awaits.</li>';
+    for (const e of s.top) {
+      list.append(
+        el(
+          'li',
+          e.won ? 'won' : 'lost',
+          `<b>${e.score}</b><span>${e.won ? 'Escaped' : `Slain in room ${e.rooms}`}</span><span class="dim">${new Date(e.date).toLocaleDateString()}</span>`,
+        ),
+      );
+    }
+    p.append(list, this.button('Back', () => this.backTo()));
+    this.show(p, 'scores');
+  }
+
+  private statsLine(s: Stats) {
+    const rate = s.runs ? Math.round((s.wins / s.runs) * 100) : 0;
+    return `<div class="stats"><div><b>${s.runs}</b><span>runs</span></div><div><b>${s.wins}</b><span>escapes</span></div><div><b>${rate}%</b><span>win rate</span></div><div><b>${s.best ?? '–'}</b><span>best</span></div></div>`;
+  }
+
+  menu() {
+    const p = el('div', 'panel menu-panel');
+    p.innerHTML = '<h2>Paused</h2>';
+    const menu = el('div', 'stack');
+    menu.append(
+      this.button('Resume', () => this.h.resume(), 'primary'),
+      this.button('How to Play', () => {
+        this.backTo = () => this.menu();
+        this.rules();
+      }),
+      this.button('Abandon Run', () => this.h.abandon(), 'danger'),
+    );
+    p.append(menu, this.soundToggles());
+    this.show(p, 'menu');
+  }
+
+  end(state: GameState, stats: Stats, rank: number) {
+    const won = state.status === 'won';
+    const p = el('div', `panel end-panel ${won ? 'won' : 'lost'}`);
+    let breakdown: string;
+    if (won) {
+      const last = state.lastResolved;
+      const bonus = state.hp === MAX_HP && last && kindOf(last) === 'potion' ? last.rank : 0;
+      breakdown = `${state.hp} HP${bonus ? ` + ${bonus} potion bonus` : ''}`;
+    } else {
+      const left = [...state.deck, ...roomCards(state)].filter((c) => kindOf(c) === 'monster');
+      const sum = left.reduce((a, c) => a + c.rank, 0);
+      breakdown = `${state.hp} HP − ${sum} from ${left.length} monsters left`;
+    }
+    p.innerHTML = `
+      ${icon(won ? 'crown' : 'skull', 'end-icon')}
+      <h1 class="logo ${won ? 'gold' : 'blood'}">${won ? 'Escaped!' : 'Slain'}</h1>
+      <p class="sub">${won ? 'You emerge from the dungeon alive.' : `You fell in room ${state.roomNumber}.`}</p>
+      <div class="final-score"><span>Score</span><b>${state.score}</b><small>${breakdown}</small></div>
+      ${rank === 0 && stats.runs > 1 ? '<div class="banner">New best!</div>' : rank >= 0 ? `<div class="banner dim">#${rank + 1} in the Hall of Fame</div>` : ''}
+      ${this.statsLine(stats)}`;
+    const menu = el('div', 'stack');
+    menu.append(
+      this.button('Descend Again', () => this.h.newRun(), 'primary'),
+      this.button('Hall of Fame', () => {
+        this.backTo = () => this.end(state, stats, rank);
+        this.scores();
+      }),
+      this.button('Title', () => this.title()),
+    );
+    p.append(menu);
+    this.show(p, 'end');
+  }
+}

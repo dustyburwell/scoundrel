@@ -1,0 +1,250 @@
+import type { Application } from 'pixi.js';
+import { audio } from '../audio/audio';
+import { kindOf } from '../core/cards';
+import { newGame, step, type Action, type GameState } from '../core/game';
+import { cardOptions, type CardOption } from '../core/options';
+import { randomSeed } from '../core/rng';
+import { Scene } from '../render/scene';
+import { recordRun } from '../storage/scores';
+import { Hud } from '../ui/hud';
+import { Screens } from '../ui/screens';
+
+/** Owns the run: routes input to the rules engine and plays results on the scene. */
+export class Controller {
+  private state: GameState | null = null;
+  private scene: Scene;
+  private hud: Hud;
+  private screens: Screens;
+  private busy = false;
+  private popupSlot: number | null = null;
+  private hoverSlot: number | null = null;
+  private shownHp = 20;
+  /** Normal animation speed (dev: ?instant for screenshots). */
+  private baseSpeed = 1;
+
+  constructor(app: Application, ui: HTMLElement) {
+    this.hud = new Hud(ui, {
+      flee: () => this.act({ type: 'run' }),
+      menu: () => this.openMenu(),
+      choose: (o) => this.choose(o),
+      cancel: () => this.closePopup(),
+    });
+    this.screens = new Screens(ui, {
+      newRun: () => this.newRun(),
+      resume: () => this.screens.close(),
+      abandon: () => {
+        this.state = null;
+        this.scene.sync(emptyState());
+        this.hud.visible(false);
+        this.screens.title();
+      },
+    });
+    this.scene = new Scene(app, {
+      tap: (slot) => this.tap(slot),
+      hover: (slot) => this.hover(slot),
+    });
+    this.scene.onLayout = (L) => {
+      this.hud.setLayout(L);
+      this.popupSlot = null;
+    };
+    this.hud.setLayout(this.scene.layout);
+    this.scene.sfx = (n) => audio.play(n);
+    this.scene.onHurt = (d) => {
+      this.shownHp -= d;
+      this.hud.setHp(this.shownHp);
+      this.hud.flash('hurt');
+    };
+    this.scene.onHeal = (a) => {
+      this.shownHp += a;
+      this.hud.setHp(this.shownHp);
+      this.hud.flash('heal');
+    };
+
+    // Tapping empty space closes the popup and fast-forwards animations.
+    app.stage.eventMode = 'static';
+    app.canvas.addEventListener('pointerdown', () => {
+      audio.unlock();
+      if (this.busy) this.scene.tw.speed = this.baseSpeed * 4;
+    });
+    app.stage.on('pointertap', (e) => {
+      if (e.target === app.stage) this.closePopup();
+    });
+    window.addEventListener('keydown', (e) => this.key(e));
+
+    this.hud.visible(false);
+    const q = new URLSearchParams(location.search);
+    if (import.meta.env.DEV && q.has('run')) this.devRun(q);
+    else this.screens.title();
+  }
+
+  /** Dev only: ?run&seed=N&steps=K&tap=slot plays K random legal actions then optionally taps a slot. */
+  private async devRun(q: URLSearchParams) {
+    if (q.has('instant')) this.baseSpeed = this.scene.tw.speed = 1e6;
+    const dbg = document.createElement('pre');
+    dbg.id = 'debug';
+    dbg.style.display = 'none';
+    document.body.append(dbg);
+    setInterval(() => {
+      dbg.textContent = JSON.stringify({
+        t: performance.now() | 0,
+        busy: this.busy,
+        tweens: this.scene.tw.busy,
+        slots: this.scene.layout.slots,
+        room: this.scene.room.map((v) => v && { x: v.x, y: v.y, a: v.alpha, m: v.manifest, g: v.glow }),
+      });
+    }, 250);
+    await this.newRun(Number(q.get('seed') ?? 1));
+    const { legalActions } = await import('../core/options');
+    for (let i = 0; i < Number(q.get('steps') ?? 0) && this.state?.status === 'playing'; i++) {
+      const acts = legalActions(this.state).filter((a) => a.type !== 'run');
+      this.scene.tw.speed = this.baseSpeed * 50;
+      await this.act(acts[(i * 7) % acts.length]);
+    }
+    if (q.has('tap')) this.tap(Number(q.get('tap')));
+    if (q.has('hover')) this.hover(Number(q.get('hover')));
+    if (q.has('menu')) this.screens[q.get('menu') as 'rules' | 'scores' | 'menu']();
+  }
+
+  private async newRun(seed = randomSeed()) {
+    this.screens.close();
+    audio.unlock();
+    const { state, events } = newGame(seed);
+    this.state = state;
+    this.shownHp = state.hp;
+    this.scene.sync(emptyState(44));
+    this.hud.visible(true);
+    this.hud.render(state);
+    this.busy = true;
+    await this.scene.play(events, state);
+    this.busy = false;
+    this.scene.tw.speed = this.baseSpeed;
+    this.refresh();
+  }
+
+  private refresh() {
+    const s = this.state;
+    if (!s) return;
+    this.hud.render(s);
+    this.scene.setDimmed(s.room.map((_, i) => !cardOptions(s, i).some((o) => o.legal)));
+    if (this.hoverSlot !== null) this.hover(this.hoverSlot);
+  }
+
+  private hover(slot: number | null) {
+    this.hoverSlot = slot;
+    this.scene.setHover(slot);
+    const s = this.state;
+    if (slot === null || !s || this.busy || this.hud.popupOpen || !s.room[slot]) {
+      this.hud.hideTip();
+      return;
+    }
+    if (matchMedia('(hover: none)').matches) return;
+    audio.play('hover');
+    this.hud.showTip(s.room[slot]!, this.scene.layout.slots[slot], cardOptions(s, slot));
+  }
+
+  private tap(slot: number) {
+    const s = this.state;
+    if (!s || s.status !== 'playing' || this.screens.open) return;
+    if (this.busy) return;
+    const card = s.room[slot];
+    if (!card) return;
+    if (this.popupSlot === slot) return this.closePopup();
+    const options = cardOptions(s, slot);
+    const legal = options.filter((o) => o.legal);
+    if (!legal.length) {
+      audio.play('deny');
+      this.hud.toast(options[0]?.reason ?? "Can't do that");
+      return;
+    }
+    const kind = kindOf(card);
+    const confirm = kind === 'monster' || (kind === 'weapon' && s.weapon !== null);
+    if (!confirm) return void this.act(legal[0].action);
+    audio.play('click');
+    this.popupSlot = slot;
+    this.hud.showPopup(card, this.scene.layout.slots[slot], options);
+  }
+
+  private choose(o: CardOption) {
+    if (!o.legal) return;
+    audio.play('click');
+    this.act(o.action);
+  }
+
+  private closePopup() {
+    this.popupSlot = null;
+    this.hud.hidePopup();
+  }
+
+  private async act(action: Action) {
+    const s = this.state;
+    if (!s || this.busy || s.status !== 'playing') return;
+    let result;
+    try {
+      result = step(s, action);
+    } catch (err) {
+      audio.play('deny');
+      this.hud.toast((err as Error).message);
+      return;
+    }
+    this.closePopup();
+    this.hud.hideTip();
+    this.busy = true;
+    this.state = result.state;
+    this.scene.setHover(null);
+    this.hud.fleeBtn.disabled = true;
+    await this.scene.play(result.events, result.state);
+    this.scene.tw.speed = this.baseSpeed;
+    this.shownHp = result.state.hp;
+    this.busy = false;
+    this.refresh();
+    if (result.state.status !== 'playing') this.finish(result.state);
+  }
+
+  private async finish(state: GameState) {
+    const won = state.status === 'won';
+    audio.play(won ? 'victory' : 'death');
+    const { stats, rank } = recordRun({
+      score: state.score!,
+      won,
+      date: new Date().toISOString(),
+      rooms: state.roomNumber,
+      seed: state.seed,
+    });
+    await this.scene.tw.wait(won ? 600 : 900);
+    this.hud.visible(false);
+    this.screens.end(state, stats, rank);
+  }
+
+  private openMenu() {
+    if (this.busy) return;
+    this.closePopup();
+    this.screens.menu();
+  }
+
+  private key(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      if (this.hud.popupOpen) this.closePopup();
+      else if (this.state?.status === 'playing' && !this.screens.open) this.openMenu();
+      else if (this.screens.open && this.state?.status === 'playing') this.screens.close();
+    }
+  }
+}
+
+/** A blank table (title screen / between runs). */
+function emptyState(deck = 44): GameState {
+  return {
+    seed: 0,
+    deck: Array(deck).fill(null),
+    room: [null, null, null, null],
+    hp: 20,
+    weapon: null,
+    discard: [],
+    resolvedThisRoom: 0,
+    potionUsedThisRoom: false,
+    ranLastRoom: false,
+    roomNumber: 0,
+    status: 'playing',
+    lastResolved: null,
+    score: null,
+  };
+}

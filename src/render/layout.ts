@@ -3,7 +3,7 @@ import { CARD_H, CARD_W } from '../art/tiles';
 /** Height of the DOM HUD bar, in art pixels. */
 export const HUD_H = 20;
 /** Space reserved above a card for its summoned sprite. */
-export const SPRITE_SPACE = 34;
+export const SPRITE_SPACE = 50;
 export const KILL_STEP = 7;
 
 export interface Pt {
