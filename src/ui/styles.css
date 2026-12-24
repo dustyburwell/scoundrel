@@ -72,7 +72,8 @@ img.icon { width: calc(var(--px) * 9); height: calc(var(--px) * 9); image-render
 .hp-ghost { background: var(--bone); width: 100%; transition: width 500ms 200ms ease-out; }
 .hp-fill::after { /* segment ticks: one per HP */
   content: ''; position: absolute; inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 2.5 - 1px), rgba(13,10,20,.5) calc(var(--px) * 2.5 - 1px) calc(var(--px) * 2.5));
+  --tick: calc(var(--px) * 50 / var(--hpmax, 20));
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick) - 1px), rgba(13,10,20,.5) calc(var(--tick) - 1px) var(--tick));
 }
 .hp-text { min-width: calc(var(--px) * 18); font-weight: 700; }
 .hud-hp.low .hp-text { color: #ff6b7d; animation: pulse 0.8s steps(2) infinite; }
@@ -191,6 +192,12 @@ img.end-icon { width: calc(var(--px) * 18); height: calc(var(--px) * 18); image-
   padding: calc(var(--px) * 1) calc(var(--px) * 2); width: calc(var(--px) * 90); user-select: all; -webkit-user-select: all;
 }
 .tag { color: var(--rune); font-size: 0.85em; }
+.tag.easy { color: var(--lime); }
+.tag.hard { color: #ff6b7d; }
+.difficulty { display: flex; justify-content: center; gap: 0; }
+.difficulty .btn { padding: calc(var(--px) * 1) calc(var(--px) * 3); background: #241c31; color: var(--dim); }
+.difficulty .btn.on { background: var(--stone); color: var(--bone); }
+.difficulty-note { color: var(--dim); font-size: 0.9em; min-height: 1.2em; }
 .banner.dim { color: var(--dim); }
 
 /* --------------------------------------------------------------- run moods */

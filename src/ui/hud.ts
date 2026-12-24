@@ -2,6 +2,7 @@ import { iconDataUrl, type IconName } from '../art/icons';
 import { cardName } from '../art/cardArt';
 import { kindOf, rankLabel, SUIT_SYMBOL, type Card } from '../core/cards';
 import { MAX_HP, canRun, type GameState } from '../core/game';
+import { limitText } from '../core/options';
 import type { CardOption } from '../core/options';
 import type { Layout } from '../render/layout';
 
@@ -58,6 +59,7 @@ export class Hud {
   /** Keyboard hints (1–4) under each room slot. */
   private slotKeys = [1, 2, 3, 4].map((n) => el('kbd', 'slot-key', String(n)));
   private shownHp = MAX_HP;
+  maxHp = MAX_HP;
   private layout!: Layout;
 
   constructor(
@@ -103,15 +105,17 @@ export class Hud {
   }
 
   render(s: GameState) {
+    this.maxHp = s.rules.maxHp;
+    this.hpBox.style.setProperty('--hpmax', String(this.maxHp));
     this.setHp(s.hp);
     const w = s.weapon;
     if (w) {
       const last = w.kills.at(-1);
       this.weapon.innerHTML = `${icon('sword')}<b>${w.card.rank}</b>${
-        last ? `<span class="dim"> hits&nbsp;&lt;${rankLabel(last.rank)}</span>` : '<span class="dim"> fresh</span>'
+        last ? `<span class="dim"> hits&nbsp;${s.rules.strictBinding ? '&lt;' : '≤'}${rankLabel(last.rank)}</span>` : '<span class="dim"> fresh</span>'
       }`;
       this.weapon.title = `${cardName(w.card)} (${w.card.rank}). ${
-        last ? `Can only strike foes below ${last.rank}.` : 'Can strike any foe.'
+        last ? `Can only strike foes ${limitText(s, last.rank)}.` : 'Can strike any foe.'
       }`;
     } else {
       this.weapon.innerHTML = `${icon('shield')}<span class="dim">unarmed</span>`;
@@ -134,18 +138,18 @@ export class Hud {
   setHp(hp: number) {
     const prev = this.shownHp;
     this.shownHp = hp;
-    const pct = Math.max(0, hp) / MAX_HP;
+    const pct = Math.max(0, hp) / this.maxHp;
     this.hpFill.style.width = `${pct * 100}%`;
     if (hp < prev) {
       this.hpGhost.style.transition = 'none';
-      this.hpGhost.style.width = `${(Math.max(0, prev) / MAX_HP) * 100}%`;
+      this.hpGhost.style.width = `${(Math.max(0, prev) / this.maxHp) * 100}%`;
       requestAnimationFrame(() => {
         this.hpGhost.style.transition = '';
         this.hpGhost.style.width = `${pct * 100}%`;
       });
     } else this.hpGhost.style.width = `${pct * 100}%`;
-    this.hpText.textContent = `${Math.max(0, hp)}/${MAX_HP}`;
-    this.hpBox.classList.toggle('low', hp <= 6);
+    this.hpText.textContent = `${Math.max(0, hp)}/${this.maxHp}`;
+    this.hpBox.classList.toggle('low', hp <= Math.ceil(this.maxHp / 4));
     if (hp !== prev) this.bump(this.hpBox, hp < prev ? 'hurt' : 'healed');
   }
 

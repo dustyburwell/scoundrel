@@ -1,6 +1,5 @@
 import { kindOf, type Card } from './cards';
 import {
-  MAX_HP,
   canRun,
   damageFor,
   potionBlocked,
@@ -23,6 +22,11 @@ export interface CardOption {
   detail: string;
 }
 
+/** "below 8" (strict) or "up to 8" (lenient). */
+export function limitText(state: GameState, rank: number) {
+  return state.rules.strictBinding ? `below ${rank}` : `up to ${rank}`;
+}
+
 /** Every way the card in `slot` could be resolved, with legality and outcome. */
 export function cardOptions(state: GameState, slot: number): CardOption[] {
   const card = state.room[slot];
@@ -41,17 +45,17 @@ function monsterOptions(state: GameState, slot: number, card: Card): CardOption[
   const opts: CardOption[] = [];
   if (state.weapon) {
     const mode: FightMode = 'weapon';
-    const legal = weaponCanHit(state.weapon, card);
+    const legal = weaponCanHit(state.weapon, card, state.rules.strictBinding);
     const dmg = damageFor(state, card, mode);
     opts.push({
       action: { type: 'resolve', slot, mode },
       label: 'Weapon',
       legal,
-      reason: legal ? undefined : `Weapon only hits foes below ${state.weapon.kills.at(-1)!.rank}`,
+      reason: legal ? undefined : `Weapon only hits foes ${limitText(state, state.weapon.kills.at(-1)!.rank)}`,
       hpDelta: -dmg,
       detail: legal
-        ? `Take ${dmg} damage. Weapon will then only hit foes below ${card.rank}.`
-        : `Weapon only hits foes below ${state.weapon.kills.at(-1)!.rank}.`,
+        ? `Take ${dmg} damage. Weapon will then only hit foes ${limitText(state, card.rank)}.`
+        : `Weapon only hits foes ${limitText(state, state.weapon.kills.at(-1)!.rank)}.`,
     });
   }
   const dmg = damageFor(state, card, 'fists');
@@ -93,14 +97,15 @@ function potionOption(state: GameState, slot: number, card: Card): CardOption {
         : 'Only one potion per room.',
     };
   }
-  const heal = Math.min(MAX_HP, state.hp + card.rank) - state.hp;
+  const max = state.rules.maxHp;
+  const heal = Math.min(max, state.hp + card.rank) - state.hp;
   return {
     action: { type: 'resolve', slot },
     label: 'Drink',
     legal: err === null,
     reason: err ?? undefined,
     hpDelta: heal,
-    detail: heal < card.rank ? `Heal ${heal} (capped at ${MAX_HP}).` : `Heal ${heal}.`,
+    detail: heal < card.rank ? `Heal ${heal} (capped at ${max}).` : `Heal ${heal}.`,
   };
 }
 

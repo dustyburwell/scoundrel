@@ -1,6 +1,6 @@
 import { audio } from '../audio/audio';
 import { kindOf } from '../core/cards';
-import { MAX_HP, roomCards, type GameState } from '../core/game';
+import { MAX_HP, RULES, roomCards, type Difficulty, type GameState } from '../core/game';
 import { loadStats, type RunMode, type Stats } from '../storage/scores';
 import { dateKey, parseSeedCode, seedCode } from '../core/seed';
 import { el, icon } from './hud';
@@ -8,6 +8,7 @@ import { cardName } from '../art/cardArt';
 
 export interface RunInfo {
   mode: RunMode;
+  difficulty: Difficulty;
   seed: number;
   /** Daily runs: YYYY-MM-DD. */
   day?: string;
@@ -88,6 +89,44 @@ export class Screens {
     return row;
   }
 
+  /** Chosen difficulty for ordinary runs (persisted). */
+  get difficulty(): Difficulty {
+    const d = localStorage.getItem('scoundrel.difficulty');
+    return d === 'easy' || d === 'hard' ? d : 'normal';
+  }
+  set difficulty(d: Difficulty) {
+    localStorage.setItem('scoundrel.difficulty', d);
+  }
+
+  private difficultyPicker() {
+    const wrap = el('div', 'stack');
+    const row = el('div', 'difficulty');
+    const note = el('div', 'difficulty-note');
+    const notes: Record<Difficulty, string> = {
+      easy: `${RULES.easy.maxHp} HP · weapons can hit foes equal to their last kill`,
+      normal: `${RULES.normal.maxHp} HP · the classic rules`,
+      hard: `${RULES.hard.maxHp} HP · for the battle-scarred`,
+    };
+    const paint = () => {
+      row.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === this.difficulty));
+      note.textContent = notes[this.difficulty];
+    };
+    for (const d of ['easy', 'normal', 'hard'] as Difficulty[]) {
+      const b = el('button', 'btn', d[0].toUpperCase() + d.slice(1));
+      b.dataset.d = d;
+      b.onclick = () => {
+        audio.unlock();
+        audio.play('click');
+        this.difficulty = d;
+        paint();
+      };
+      row.append(b);
+    }
+    paint();
+    wrap.append(row, note);
+    return wrap;
+  }
+
   /** Called whenever the title screen opens. */
   onTitle: () => void = () => {};
 
@@ -116,6 +155,7 @@ export class Screens {
     );
     menu.append(
       this.button('Descend', () => this.h.newRun(), challenge === null ? 'primary' : ''),
+      this.difficultyPicker(),
       daily,
       this.button('How to Play', () => {
         this.backTo = () => this.title();
@@ -135,7 +175,7 @@ export class Screens {
     p.innerHTML = `
       <h2>How to Play</h2>
       <div class="scroll">
-      <p>Clear the dungeon: every one of the <b>44 cards</b> must be resolved. You begin with <b>${MAX_HP} HP</b>, and your health can never exceed it.</p>
+      <p>Clear the dungeon: every one of the <b>44 cards</b> must be resolved. You begin with <b>${MAX_HP} HP</b> on Normal, and your health can never exceed it.</p>
       <h3>${icon('skull')} Monsters, ♠ ♣</h3>
       <p>Their value is their strength: 2–10, then J 11, Q 12, K 13, A 14. Bare-handed, you take damage equal to the monster's value.</p>
       <h3>${icon('sword')} Weapons, ♦</h3>
@@ -148,6 +188,8 @@ export class Screens {
       <p>Before touching a room you may <b>flee</b>: all 4 cards go to the bottom of the deck. You can't flee two rooms in a row.</p>
       <h3>${icon('crown')} Scoring</h3>
       <p><b>Survive:</b> your remaining HP. If you end at full health with a potion as your last card, add its value.<br><b>Die:</b> your HP minus every monster still in the dungeon.</p>
+      <h3>Difficulty</h3>
+      <p><b>Easy:</b> ${RULES.easy.maxHp} HP, and weapons can strike foes <i>equal</i> to their last kill. <b>Normal:</b> ${RULES.normal.maxHp} HP. <b>Hard:</b> ${RULES.hard.maxHp} HP. The Daily Dungeon and shared challenges are always Normal.</p>
       <h3>⌨ Keyboard</h3>
       <p><b>1–4</b> pick a card · <b>W</b> weapon · <b>F</b> fists · <b>E</b> equip · <b>D</b> drink · <b>Enter</b> first choice · <b>R</b> flee · <b>Esc</b> cancel / menu. Any key skips an animation.</p>
       </div>`;
@@ -166,7 +208,7 @@ export class Screens {
         el(
           'li',
           e.won ? 'won' : 'lost',
-          `<b>${e.score}</b><span>${e.won ? 'Escaped' : `Slain in room ${e.rooms}`}${e.mode === 'daily' ? ` <span class="tag">daily ${e.day?.slice(5) ?? ''}</span>` : e.mode === 'seeded' ? ' <span class="tag">challenge</span>' : ''}</span><span class="dim">${new Date(e.date).toLocaleDateString()}</span>`,
+          `<b>${e.score}</b><span>${e.won ? 'Escaped' : `Slain in room ${e.rooms}`}${e.difficulty && e.difficulty !== 'normal' ? ` <span class="tag ${e.difficulty}">${e.difficulty}</span>` : ''}${e.mode === 'daily' ? ` <span class="tag">daily ${e.day?.slice(5) ?? ''}</span>` : e.mode === 'seeded' ? ' <span class="tag">challenge</span>' : ''}</span><span class="dim">${new Date(e.date).toLocaleDateString()}</span>`,
         ),
       );
     }
@@ -232,7 +274,7 @@ export class Screens {
     let breakdown: string;
     if (won) {
       const last = state.lastResolved;
-      const bonus = state.hp === MAX_HP && last && kindOf(last) === 'potion' ? last.rank : 0;
+      const bonus = state.hp === state.rules.maxHp && last && kindOf(last) === 'potion' ? last.rank : 0;
       breakdown = `${state.hp} HP${bonus ? ` + ${bonus} potion bonus` : ''}`;
     } else {
       const left = [...state.deck, ...roomCards(state)].filter((c) => kindOf(c) === 'monster');
@@ -242,6 +284,7 @@ export class Screens {
     p.innerHTML = `
       ${icon(won ? 'crown' : 'skull', 'end-icon')}
       <h1 class="logo ${won ? 'gold' : 'blood'}">${won ? 'Escaped!' : 'Slain'}</h1>
+      ${state.rules.difficulty !== 'normal' ? `<span class="tag ${state.rules.difficulty}">${state.rules.difficulty} mode</span>` : ''}
       <p class="sub">${won ? 'You emerge from the dungeon alive.' : `Slain by ${state.lastResolved ? cardName(state.lastResolved) : 'the dark'} in room ${state.roomNumber}.`}</p>
       <div class="final-score"><span>Score</span><b>${state.score}</b><small>${breakdown}</small></div>
       ${rank === 0 && stats.runs > 1 ? '<div class="banner">New best!</div>' : rank >= 0 ? `<div class="banner dim">#${rank + 1} in the Hall of Fame</div>` : ''}

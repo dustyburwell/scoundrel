@@ -4,6 +4,7 @@ import { mulberry32, shuffle } from './rng';
 import {
   IllegalActionError,
   MAX_HP,
+  RULES,
   newGame,
   newGameFromDeck,
   roomCards,
@@ -254,5 +255,26 @@ describe('random playouts', () => {
       expect(s.status).not.toBe('playing');
       expect(typeof s.score).toBe('number');
     }
+  });
+});
+
+describe('difficulty', () => {
+  it('easy: lenient binding allows a monster equal to the last kill', () => {
+    const { state } = newGameFromDeck([...cards('C8 C9 H2 H3'), ...filler(4)], {
+      rules: RULES.easy,
+      weapon: { card: cards('D10')[0], kills: cards('S8') },
+    });
+    expect(state.hp).toBe(25);
+    expect(() => step(state, { type: 'resolve', slot: 0, mode: 'weapon' })).not.toThrow();
+    expect(() => step(state, { type: 'resolve', slot: 1, mode: 'weapon' })).toThrow(IllegalActionError);
+  });
+
+  it('hard: starts at 15 and potions cap at 15; full-HP potion bonus uses the cap', () => {
+    let { state } = newGame(7, RULES.hard);
+    expect(state.hp).toBe(15);
+    ({ state } = newGameFromDeck(cards('S2 H9'), { rules: RULES.hard, hp: 10 }));
+    state = step(state, { type: 'resolve', slot: 0, mode: 'fists' }).state;
+    state = step(state, { type: 'resolve', slot: 1 }).state;
+    expect(state).toMatchObject({ status: 'won', hp: 15, score: 24 });
   });
 });

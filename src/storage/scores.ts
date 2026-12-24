@@ -5,6 +5,8 @@ export type RunMode = 'random' | 'daily' | 'seeded';
 export interface ScoreEntry {
   /** How the dungeon was chosen (absent in older saves = random). */
   mode?: RunMode;
+  /** Absent in older saves = normal. */
+  difficulty?: 'easy' | 'normal' | 'hard';
   /** For daily runs: the YYYY-MM-DD the dungeon belongs to. */
   day?: string;
   score: number;

@@ -1,7 +1,7 @@
 import type { Application } from 'pixi.js';
 import { audio } from '../audio/audio';
 import { kindOf, makeCard, type Card, type Suit } from '../core/cards';
-import { newGame, newGameFromDeck, step, type Action, type GameState } from '../core/game';
+import { RULES, newGame, newGameFromDeck, step, type Action, type GameState } from '../core/game';
 import { cardOptions, legalActions, type CardOption } from '../core/options';
 import { randomSeed } from '../core/rng';
 import { dailySeed, dateKey } from '../core/seed';
@@ -121,21 +121,25 @@ export class Controller {
   }
 
   /** The dungeon currently being played. */
-  private run: RunInfo = { mode: 'random', seed: 0 };
+  private run: RunInfo = { mode: 'random', seed: 0, difficulty: 'normal' };
 
   private async newRun(opts: Partial<RunInfo> & { deck?: Card[] } = {}) {
     const mode = opts.mode ?? 'random';
     const day = mode === 'daily' ? dateKey() : undefined;
     const seed = opts.seed ?? (mode === 'daily' ? dailySeed(day) : randomSeed());
-    this.run = { mode, seed, day };
+    // daily and shared dungeons are always Normal so scores compare
+    const difficulty = mode === 'random' ? this.screens.difficulty : 'normal';
+    this.run = { mode, seed, day, difficulty };
     const deck = opts.deck;
     this.scene.stopShowcase();
     this.screens.close();
     document.body.classList.remove('run-won', 'run-lost', 'low-hp');
     audio.unlock();
-    const { state, events } = deck ? newGameFromDeck(deck) : newGame(seed);
+    const rules = RULES[difficulty];
+    const { state, events } = deck ? newGameFromDeck(deck, { rules }) : newGame(seed, rules);
     this.state = state;
     this.shownHp = state.hp;
+    this.hud.maxHp = state.rules.maxHp;
     this.scene.sync(emptyState(44));
     this.hud.visible(true);
     this.hud.render(state);
@@ -150,11 +154,11 @@ export class Controller {
     const s = this.state;
     if (!s) return;
     this.hud.render(s);
-    const low = s.status === 'playing' && s.hp <= 5;
+    const low = s.status === 'playing' && s.hp <= Math.ceil(s.rules.maxHp / 4);
     document.body.classList.toggle('low-hp', low);
     audio.setHeartbeat(low);
     this.scene.setDimmed(s.room.map((_, i) => !cardOptions(s, i).some((o) => o.legal)));
-    this.scene.setWeaponLimit(s.weapon?.kills.at(-1)?.rank ?? null);
+    this.scene.setWeaponLimit(s.weapon?.kills.at(-1)?.rank ?? null, s.rules.strictBinding);
     if (this.hoverSlot !== null) this.hover(this.hoverSlot);
   }
 
@@ -240,6 +244,7 @@ export class Controller {
     const { stats, rank, dailyFirst } = recordRun({
       mode: this.run.mode,
       day: this.run.day,
+      difficulty: this.run.difficulty,
       score: state.score!,
       won,
       date: new Date().toISOString(),
@@ -302,6 +307,7 @@ export class Controller {
 function emptyState(deck = 44): GameState {
   return {
     seed: 0,
+    rules: RULES.normal,
     deck: Array(deck).fill(null),
     room: [null, null, null, null],
     hp: 20,

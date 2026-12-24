@@ -106,7 +106,7 @@ export class Scene {
     this.kills = [];
     if (state.weapon) this.setWeapon(state.weapon);
     this.drawDeck(state.deck.length);
-    this.setWeaponLimit(state.weapon?.kills.at(-1)?.rank ?? null);
+    this.setWeaponLimit(state.weapon?.kills.at(-1)?.rank ?? null, state.rules.strictBinding);
   }
 
   private makeRoomView(card: Card, slot: number) {
@@ -232,15 +232,17 @@ export class Scene {
   /** Small "<N" badge under the weapon showing what it can still strike. */
   private limitBadge = new Sprite();
   private lastKill: number | null = null;
-  setWeaponLimit(lastKill: number | null) {
+  private strictLimit = true;
+  setWeaponLimit(lastKill: number | null, strict = this.strictLimit) {
     const L = this.layout;
     this.lastKill = lastKill;
+    this.strictLimit = strict;
     if (this.limitBadge.texture?.label === 'fresh') this.limitBadge.texture.destroy(true);
     if (lastKill === null || !this.weaponView) {
       this.limitBadge.visible = false;
       return;
     }
-    const label = `<${({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } as Record<number, string>)[lastKill] ?? lastKill}`;
+    const label = `${strict ? '<' : '≤'}${({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } as Record<number, string>)[lastKill] ?? lastKill}`;
     this.limitBadge.texture = freshTexture(textImage(label, P.c, P.k));
     this.limitBadge.visible = true;
     this.limitBadge.anchor.set(0.5, 0);

@@ -2,6 +2,22 @@ import { buildDungeonDeck, kindOf, type Card } from './cards';
 import { mulberry32, shuffle } from './rng';
 
 export const MAX_HP = 20;
+
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+export interface Rules {
+  difficulty: Difficulty;
+  /** Starting and maximum health. */
+  maxHp: number;
+  /** Strict: a used weapon only hits monsters strictly weaker than its last kill. Lenient: equal is fine. */
+  strictBinding: boolean;
+}
+
+export const RULES: Record<Difficulty, Rules> = {
+  easy: { difficulty: 'easy', maxHp: 25, strictBinding: false },
+  normal: { difficulty: 'normal', maxHp: MAX_HP, strictBinding: true },
+  hard: { difficulty: 'hard', maxHp: 15, strictBinding: true },
+};
 export const ROOM_SIZE = 4;
 
 export type FightMode = 'weapon' | 'fists';
@@ -16,6 +32,7 @@ export type Status = 'playing' | 'won' | 'lost';
 
 export interface GameState {
   readonly seed: number;
+  readonly rules: Rules;
   /** Draw pile; index 0 is the top. */
   readonly deck: readonly Card[];
   /** Fixed room slots so cards keep their positions; null = empty. */
@@ -55,13 +72,14 @@ export interface StepResult {
 export class IllegalActionError extends Error {}
 
 /** Build a fresh run from a seed and deal the first room. */
-export function newGame(seed: number): StepResult {
+export function newGame(seed: number, rules: Rules = RULES.normal): StepResult {
   const deck = shuffle(buildDungeonDeck(), mulberry32(seed));
   const base: GameState = {
     seed,
+    rules,
     deck,
     room: Array(ROOM_SIZE).fill(null),
-    hp: MAX_HP,
+    hp: rules.maxHp,
     weapon: null,
     discard: [],
     resolvedThisRoom: 0,
@@ -77,11 +95,13 @@ export function newGame(seed: number): StepResult {
 
 /** Construct a game from an explicit deck order (top first). Useful for tests and puzzles. */
 export function newGameFromDeck(deck: Card[], overrides: Partial<GameState> = {}): StepResult {
+  const rules = overrides.rules ?? RULES.normal;
   const base: GameState = {
     seed: 0,
+    rules,
     deck: [...deck],
     room: Array(ROOM_SIZE).fill(null),
-    hp: MAX_HP,
+    hp: rules.maxHp,
     weapon: null,
     discard: [],
     resolvedThisRoom: 0,
@@ -101,10 +121,10 @@ export function roomCards(state: GameState): Card[] {
 }
 
 /** Can the given weapon be used against this monster (strict binding rule)? */
-export function weaponCanHit(weapon: Weapon | null, monster: Card): boolean {
+export function weaponCanHit(weapon: Weapon | null, monster: Card, strict = true): boolean {
   if (!weapon) return false;
   const last = weapon.kills.at(-1);
-  return !last || monster.rank < last.rank;
+  return !last || (strict ? monster.rank < last.rank : monster.rank <= last.rank);
 }
 
 export function damageFor(state: GameState, monster: Card, mode: FightMode): number {
@@ -137,7 +157,7 @@ export function resolveError(state: GameState, slot: number, mode?: FightMode): 
     const m = mode ?? 'fists';
     if (m === 'weapon') {
       if (!state.weapon) return 'No weapon equipped';
-      if (!weaponCanHit(state.weapon, card)) return 'Weapon too dulled for this foe';
+      if (!weaponCanHit(state.weapon, card, state.rules.strictBinding)) return 'Weapon too dulled for this foe';
     }
   }
   return null;
@@ -192,7 +212,7 @@ function resolve(state: GameState, slot: number, mode?: FightMode): StepResult {
         s = { ...s, discard: [...s.discard, card] };
         events.push({ type: 'wastePotion', slot, card });
       } else {
-        const hp = Math.min(MAX_HP, state.hp + card.rank);
+        const hp = Math.min(state.rules.maxHp, state.hp + card.rank);
         s = { ...s, hp, potionUsedThisRoom: true, discard: [...s.discard, card] };
         events.push({ type: 'heal', slot, card, amount: hp - state.hp, hp });
       }
@@ -265,7 +285,7 @@ function finish(state: GameState, status: 'won' | 'lost', events: GameEvent[]): 
 export function scoreFor(state: GameState): number {
   if (state.status === 'won') {
     const last = state.lastResolved;
-    if (state.hp === MAX_HP && last && kindOf(last) === 'potion') return state.hp + last.rank;
+    if (state.hp === state.rules.maxHp && last && kindOf(last) === 'potion') return state.hp + last.rank;
     return state.hp;
   }
   const remaining = [...state.deck, ...roomCards(state)]
