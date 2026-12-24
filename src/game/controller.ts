@@ -2,7 +2,7 @@ import type { Application } from 'pixi.js';
 import { audio } from '../audio/audio';
 import { kindOf } from '../core/cards';
 import { newGame, step, type Action, type GameState } from '../core/game';
-import { cardOptions, type CardOption } from '../core/options';
+import { cardOptions, legalActions, type CardOption } from '../core/options';
 import { randomSeed } from '../core/rng';
 import { Scene } from '../render/scene';
 import { recordRun } from '../storage/scores';
@@ -95,7 +95,6 @@ export class Controller {
       });
     }, 250);
     await this.newRun(Number(q.get('seed') ?? 1));
-    const { legalActions } = await import('../core/options');
     for (let i = 0; i < Number(q.get('steps') ?? 0) && this.state?.status === 'playing'; i++) {
       const acts = legalActions(this.state).filter((a) => a.type !== 'run');
       this.scene.tw.speed = this.baseSpeed * 50;

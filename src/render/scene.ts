@@ -397,7 +397,17 @@ export class Scene {
     this.weaponView?.update(this.time);
     for (const k of this.kills) k.update(this.time);
     // torches
-    const f = Math.floor(this.time * 8) % 3;
+    const tick = Math.floor(this.time * 10);
+    const f = tick % 3;
+    if (tick !== this.torchTick) {
+      this.torchTick = tick;
+      this.drawTorches(f);
+    }
+    this.ambient(dt);
+  }
+
+  private torchTick = -1;
+  private drawTorches(f: number) {
     this.torchGlow.clear();
     this.torches.forEach((t, i) => {
       if (!t.visible) return;
@@ -406,7 +416,10 @@ export class Scene {
       for (let r = 4; r >= 1; r--)
         this.torchGlow.circle(t.x + 3, t.y + 3, r * 12).fill({ color: P.o, alpha: flicker / r });
     });
-    // ambient motes rising from summoning circles
+  }
+
+  /** Ambient motes rising from summoning circles. */
+  private ambient(dt: number) {
     if (Math.random() < dt * 3) {
       const live = this.room.filter((v): v is CardView => !!v && v.manifest >= 1);
       const v = live[Math.floor(Math.random() * live.length)];

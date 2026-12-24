@@ -92,18 +92,26 @@ export class CardView extends Container {
 
     // materialize from the bottom up
     const shown = Math.ceil((h + 8) * this.manifest);
-    this.reveal.clear().rect(CIRCLE_CX - 40, CIRCLE_CY + 2 - shown, 80, shown + 2).fill(0xffffff);
+    if (shown !== this.last.shown) {
+      this.last.shown = shown;
+      this.reveal.clear().rect(CIRCLE_CX - 40, CIRCLE_CY + 2 - shown, 80, shown + 2).fill(0xffffff);
+    }
 
     // shadow under the figure shrinks as it floats higher
     const sw = Math.max(4, Math.round(Math.min(26, this.figure.texture.width * FIGURE_SCALE) * 0.4 - (bob + this.lift) * 0.5));
-    this.shadow.clear();
-    if (this.showFigure && this.manifest > 0)
-      this.shadow.ellipse(0, 0, sw, 2).fill({ color: P.k, alpha: 0.45 * this.manifest });
+    const sa = this.showFigure ? Math.round(this.manifest * 10) : 0;
+    if (sw !== this.last.sw || sa !== this.last.sa) {
+      this.last.sw = sw;
+      this.last.sa = sa;
+      this.shadow.clear();
+      if (sa > 0) this.shadow.ellipse(0, 0, sw, 2).fill({ color: P.k, alpha: 0.045 * sa });
+    }
 
     // light beam rising from the circle
-    this.beam.clear();
-    if (this.showFigure && k > 0.01) {
-      const a = (this.hovered ? 0.22 : 0.1) * k;
+    const a = this.showFigure && k > 0.01 ? Math.round((this.hovered ? 0.22 : 0.1) * k * 100) / 100 : 0;
+    if (a !== this.last.beam) {
+      this.last.beam = a;
+      this.beam.clear();
       for (let i = 0; i < 4; i++) {
         const bh = 8 + i * 10;
         this.beam.rect(-10 + i * 2, -bh, 20 - i * 4, bh).fill({ color: this.color, alpha: a });
@@ -116,6 +124,9 @@ export class CardView extends Container {
     if (this.flashT > 0) this.figure.blendMode = 'add';
     else this.figure.blendMode = 'normal';
   }
+
+  /** Last drawn values, so Graphics are only rebuilt when they change. */
+  private last = { shown: -1, sw: -1, sa: -1, beam: -1 };
 
   /** Brief white flash (on hit). */
   flashT = 0;
