@@ -16,7 +16,7 @@ npm run build      # typecheck + production build into dist/
 
 - **Pause live reload while playtesting:** click the badge in the bottom-left corner, or run `npm run reload:pause` and `npm run reload:resume`. Edits made while paused are applied as one reload when you resume.
 - **Sprite gallery:** http://localhost:5173/gallery.html?scale=4
-- **Jump into a run:** `/?run&seed=5&steps=6`. This starts a seeded run and auto-plays 6 moves. Add `&tap=1` or `&hover=1` to open a card's popup or tooltip, `&instant` to skip animations, and `&menu=rules|scores|menu` to open a screen, and `&deck=S5,H9,D3` to play a scripted dungeon (top card first).
+- **Jump into a run:** `/?run&seed=5&steps=6`. This starts a seeded run and auto-plays 6 moves. Add `&tap=1` or `&hover=1` to open a card's popup or tooltip, `&instant` to skip animations, `&menu=rules|scores|menu` to open a screen, and `&deck=S5,H9,D3` to play a scripted dungeon (top card first).
 
 ## Layout
 
