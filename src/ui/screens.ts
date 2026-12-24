@@ -103,7 +103,7 @@ export class Screens {
     const row = el('div', 'difficulty');
     const note = el('div', 'difficulty-note');
     const notes: Record<Difficulty, string> = {
-      easy: `${RULES.easy.maxHp} HP · weapons can hit foes equal to their last kill`,
+      easy: `${RULES.easy.maxHp} HP · weapons can also hit an equal foe`,
       normal: `${RULES.normal.maxHp} HP · the classic rules`,
       hard: `${RULES.hard.maxHp} HP · for the battle-scarred`,
     };
