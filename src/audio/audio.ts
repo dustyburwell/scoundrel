@@ -172,7 +172,8 @@ export class Chiptune {
 
   /* ---------------------------------------------------------------- music */
 
-  // A minor dungeon loop: bass (triangle), arpeggio lead (square), at 96 BPM in 8th notes.
+  // A minor dungeon loop: bass (triangle), arpeggio lead (square), in 8th notes.
+  private static readonly BPM = 104;
   private static readonly BASS = [
     45, 0, 45, 0, 45, 0, 52, 0, 41, 0, 41, 0, 41, 0, 48, 0,
     43, 0, 43, 0, 43, 0, 50, 0, 40, 0, 40, 0, 44, 0, 40, 0,
@@ -199,7 +200,7 @@ export class Chiptune {
 
   private schedule() {
     const ctx = this.ctx!;
-    const stepDur = 60 / 96 / 2;
+    const stepDur = 60 / Chiptune.BPM / 2;
     while (this.nextNoteTime < ctx.currentTime + 0.2) {
       const i = this.stepIndex % 32;
       const bar = Math.floor(this.stepIndex / 32) % 4;
